@@ -1,0 +1,190 @@
+/* Weekly route builder: re-assigns calls to days/runs and orders each run.
+   Input: calls [{id, loc, day (0-6 current), pattern:[days], freq, route, seq}], matrix dur[i][j] (seconds), loc 0 = yard.
+   Output: runs [{day, stops:[callIds in order], driveSec, distM}] */
+(function (root) {
+  const WEEKDAYS = [1, 2, 3, 4, 5];
+
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // Group calls into "units": same location + same pattern + same freq -> moved together.
+  function buildUnits(calls, opts) {
+    const map = new Map();
+    for (const c of calls) {
+      const key = c.loc + "|" + c.pattern.join(",") + "|" + c.freq + "|" + (opts.keepCustomerTogether ? c.customer : "");
+      if (!map.has(key)) map.set(key, { key, loc: c.loc, pattern: c.pattern.slice(), freq: c.freq, visits: {} });
+      const u = map.get(key);
+      (u.visits[c.day] = u.visits[c.day] || []).push(c.id);
+    }
+    const units = [...map.values()];
+    for (const u of units) {
+      u.size = Math.max(...Object.values(u.visits).map(v => v.length));
+      u.options = dayOptions(u.pattern, u.freq, opts);
+    }
+    return units;
+  }
+  function dayOptions(pattern, freq, opts) {
+    const fixed = [pattern.slice()];
+    if (opts.lockDays) return fixed;
+    if (freq !== "W") return fixed;                    // bi-weekly, monthly, on-call, every-x: keep day
+    if (pattern.some(d => d === 6 || d === 0)) return fixed; // weekend patterns stay
+    const out = [];
+    const min = Math.min(...pattern), max = Math.max(...pattern);
+    for (let k = 1 - min; k <= 5 - max; k++) out.push(pattern.map(d => d + k));
+    return out.length ? out : fixed;
+  }
+
+  function routeCost(M, locs) {
+    let c = 0, p = 0;
+    for (const l of locs) { c += M[p][l]; p = l; }
+    return c + M[p][0];
+  }
+
+  function solve(calls, M, opts) {
+    opts = Object.assign({ minCalls: 40, maxCalls: 60, serviceSec: 360, maxShiftSec: 10 * 3600, iterations: 4000, seed: 7,
+      runsPerDay: null, satMinExempt: true, lockDays: false }, opts || {});
+    const rnd = mulberry32(opts.seed);
+    const callById = new Map(calls.map(c => [c.id, c]));
+    const units = buildUnits(calls, opts);
+    const unitLoc = u => u.loc;
+    // decide runs per day
+    const dayLoad = {};
+    for (const u of units) for (const d of u.pattern) dayLoad[d] = (dayLoad[d] || 0) + u.size;
+    let runsPerDay = opts.runsPerDay;
+    if (!runsPerDay) {
+      runsPerDay = {};
+      const pinned = {}; let flexTotal = 0;
+      for (const u of units) { if (u.options.length > 1) flexTotal += u.size * u.pattern.length; else for (const d of u.pattern) pinned[d] = (pinned[d] || 0) + u.size; }
+      const wkTotal = WEEKDAYS.reduce((s, d) => s + (dayLoad[d] || 0), 0);
+      const target = (opts.minCalls + opts.maxCalls) / 2 + 3;
+      let R = Math.max(WEEKDAYS.length, Math.round(wkTotal / target));
+      if (opts.totalRuns) R = Math.max(WEEKDAYS.length, opts.totalRuns - [0, 6].filter(d => dayLoad[d]).reduce((s, d) => s + Math.max(1, Math.ceil(dayLoad[d] / opts.maxCalls)), 0));
+      for (const d of WEEKDAYS) runsPerDay[d] = Math.max(1, Math.ceil((pinned[d] || 0) / opts.maxCalls));
+      let used = WEEKDAYS.reduce((s, d) => s + runsPerDay[d], 0);
+      while (used < R) { // give an extra run to the day with highest current load per run
+        let bd = 1, bv = -1;
+        for (const d of WEEKDAYS) { const v = (dayLoad[d] || 0) / runsPerDay[d]; if (v > bv) { bv = v; bd = d; } }
+        runsPerDay[bd]++; used++;
+      }
+      for (const d of [0, 6]) if (dayLoad[d]) runsPerDay[d] = Math.max(1, Math.ceil(dayLoad[d] / opts.maxCalls));
+    }
+    // runs
+    const runs = [];
+    for (const d of Object.keys(runsPerDay).map(Number)) for (let k = 0; k < runsPerDay[d]; k++) runs.push({ day: d, items: [] }); // items: {unit, n}
+    const runsOfDay = d => runs.filter(r => r.day === d);
+
+    function calls_(r) { let s = 0; for (const it of r.items) s += it.n; return s; }
+    function drive(r) { return routeCost(M, r.items.map(it => it.unit.loc)); }
+    function penalty(r, nCalls, driveSec) {
+      let p = 0;
+      const minC = (r.day === 6 || r.day === 0) && opts.satMinExempt ? 0 : opts.minCalls;
+      if (nCalls > opts.maxCalls) p += (nCalls - opts.maxCalls) * 3600;
+      if (nCalls < minC) p += (minC - nCalls) * 900;
+      const shift = driveSec + nCalls * opts.serviceSec;
+      if (shift > opts.maxShiftSec) p += (shift - opts.maxShiftSec) * 3;
+      return p;
+    }
+    function runCost(r) { const n = calls_(r), dr = drive(r); return dr + penalty(r, n, dr); }
+    // best insertion of a unit-visit into a run
+    function bestInsert(r, unit, n) {
+      const locs = r.items.map(it => it.unit.loc);
+      const nC = calls_(r) + n;
+      let best = { delta: Infinity, pos: 0 };
+      const base = routeCost(M, locs);
+      for (let i = 0; i <= locs.length; i++) {
+        const prev = i === 0 ? 0 : locs[i - 1], next = i === locs.length ? 0 : locs[i];
+        const add = M[prev][unit.loc] + M[unit.loc][next] - M[prev][next];
+        if (add < best.delta) best = { delta: add, pos: i };
+      }
+      const oldCost = base + penalty(r, nC - n, base);
+      const newDrive = base + best.delta;
+      best.delta = newDrive + penalty(r, nC, newDrive) - oldCost;
+      return best;
+    }
+    const placement = new Map(); // unit -> {option, slots:[{run,item}]}
+    function removeUnit(u) {
+      const pl = placement.get(u); if (!pl) return;
+      for (const s of pl.slots) { const i = s.run.items.indexOf(s.item); if (i >= 0) s.run.items.splice(i, 1); }
+      placement.delete(u);
+    }
+    function insertUnit(u, forceOption) {
+      let best = null;
+      const opts_ = forceOption ? [forceOption] : u.options;
+      for (const opt of opts_) {
+        let total = 0; const choice = [];
+        for (const d of opt) {
+          let bd = null;
+          for (const r of runsOfDay(d)) { const b = bestInsert(r, u, u.size); if (!bd || b.delta < bd.delta) bd = Object.assign({ run: r }, b); }
+          if (!bd) { total = Infinity; break; }
+          total += bd.delta; choice.push(bd);
+        }
+        if (!best || total < best.total) best = { total, opt, choice };
+      }
+      const slots = [];
+      for (const ch of best.choice) {
+        const item = { unit: u, n: u.size };
+        // recompute position (another visit on the same run cannot happen: one visit per day)
+        const b = bestInsert(ch.run, u, u.size);
+        ch.run.items.splice(b.pos, 0, item);
+        slots.push({ run: ch.run, item });
+      }
+      placement.set(u, { option: best.opt, slots });
+    }
+    function totalCost() { return runs.reduce((s, r) => s + runCost(r), 0); }
+    function twoOpt(r) {
+      if (r.items.length < 3) return;
+      const idx = [0, ...r.items.map(it => it.unit.loc)];
+      // build local matrix order with solveTSP-like improvement using indices into items
+      const n = r.items.length;
+      const L = [0, ...r.items.map(it => it.unit.loc)];
+      const Ml = L.map(a => L.map(b => M[a][b]));
+      const order = root.RouteCore ? root.RouteCore.solveTSP(Ml, { starts: 3, initial: Array.from({ length: n }, (_, i) => i + 1) }) : null;
+      if (order) r.items = order.map(k => r.items[k - 1]);
+    }
+
+    // initial: keep current days; within a day assign by sweep angle around the yard
+    const ang = u => { const p = opts.coords[u.loc], y = opts.coords[0]; return Math.atan2(p[0] - y[0], (p[1] - y[1]) * 0.63); };
+    const sorted = units.slice().sort((a, b) => ang(a) - ang(b));
+    for (const u of sorted) {
+      const opt = u.options.find(o => o.join() === u.pattern.join()) || u.options[0];
+      insertUnit(u, opt);
+    }
+    runs.forEach(twoOpt);
+    let cur = totalCost(), best = cur, bestSnap = snapshot();
+    function snapshot() { return { runs: runs.map(r => r.items.slice()), place: new Map([...placement].map(([u, p]) => [u, { option: p.option, slots: p.slots.slice() }])) }; }
+    function restore(s) { runs.forEach((r, i) => { r.items = s.runs[i].slice(); }); placement.clear(); for (const [u, p] of s.place) placement.set(u, { option: p.option, slots: p.slots.slice() }); }
+
+    // LNS
+    let T = 600;
+    for (let it = 0; it < opts.iterations; it++) {
+      const snap = snapshot();
+      const seedU = units[Math.floor(rnd() * units.length)];
+      const k = 4 + Math.floor(rnd() * 12);
+      let removed;
+      if (rnd() < 0.7) { // related removal: nearest units
+        removed = units.slice().sort((a, b) => M[seedU.loc][a.loc] - M[seedU.loc][b.loc]).slice(0, k);
+      } else { // a slice of a random run
+        const r = runs[Math.floor(rnd() * runs.length)];
+        const start = Math.floor(rnd() * Math.max(1, r.items.length));
+        removed = [...new Set(r.items.slice(start, start + k).map(i => i.unit))];
+      }
+      removed.forEach(removeUnit);
+      removed.sort(() => rnd() - 0.5).forEach(u => insertUnit(u));
+      const touched = new Set(); removed.forEach(u => placement.get(u).slots.forEach(s => touched.add(s.run)));
+      if (it % 25 === 0) runs.forEach(twoOpt); else touched.forEach(twoOpt);
+      const c = totalCost();
+      if (c < cur || rnd() < Math.exp((cur - c) / T)) { cur = c; if (c < best) { best = c; bestSnap = snapshot(); } }
+      else restore(snap);
+      T *= 0.999;
+    }
+    restore(bestSnap);
+    runs.forEach(twoOpt);
+    return runs.map(r => {
+      const dr = drive(r);
+      return { day: r.day, calls: calls_(r), driveSec: dr, stops: r.items.flatMap(it => it.unit.visits[it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)]] || []),
+        units: r.items.map(it => ({ loc: it.unit.loc, oldDay: it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)], option: placement.get(it.unit).option, ids: it.unit.visits[it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)]] })) };
+    });
+  }
+
+  const api = { solve, routeCost, dayOptions };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.RouteOpt = api;
+})(typeof window !== "undefined" ? window : this);

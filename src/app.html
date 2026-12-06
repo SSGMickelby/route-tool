@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Super Save Route Builder</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#f6f7f4;--ink:#1d2321;--mut:#5d6762;--line:#d9ddd8;--brand:#0f6e56;--good:#1f8a4c;--approx:#b7791f;--check:#c2410c;--fail:#b91c1c;--card:#fff}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;font-weight:700}header .steps{display:flex;gap:6px;flex-wrap:wrap}
+header button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+header button.on{background:#fff;color:var(--brand)}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:calc(100vh - 58px)}
+#left{overflow:auto;padding:16px 20px}#map{height:100%}
+section{display:none}section.on{display:block}
+h2{font-size:18px;margin:4px 0 10px}p.mut,.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 12px}
+button.act{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.sec{background:#fff;color:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#eef1ed;font-weight:600}td.n{text-align:right;white-space:nowrap}
+.chip{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:#fff}
+.Good{background:var(--good)}.Approx{background:var(--approx)}.Check{background:var(--check)}.Failed{background:var(--fail)}.Manual{background:#2563eb}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut)}
+label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:110px;color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;background:#fff}
+.drop.hover{border-color:var(--brand);background:#eef7f3}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kpi b{display:block;font-size:22px}
+.route{border-left:6px solid var(--c,#999)}.route h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.moved{background:#fff7e6}.tag{font-size:11px;color:var(--mut)}
+#prog{height:6px;background:#e5e7e3;border-radius:3px;overflow:hidden;margin:8px 0}#prog div{height:100%;width:0;background:var(--brand);transition:width .2s}
+.filters{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.filters button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}.filters button.on{border-color:var(--brand);color:var(--brand);font-weight:600}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}#map{height:420px}}
+</style></head><body>
+<div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:5000;display:flex;align-items:center;justify-content:center">
+<div class="card" style="width:340px"><h2>Super Save Route Builder</h2>
+<label class="f">Email<input id="lgEmail" type="email" style="width:100%"></label><br>
+<label class="f">Password<input id="lgPass" type="password" style="width:100%"></label><br>
+<div class="row"><button class="act" id="lgIn">Sign in</button></div>
+<p class="mut" style="font-size:13px">Accounts are by invitation only. Ask the admin for an invite.</p>
+<p class="mut" style="font-size:13px"><a href="#" id="lgReset">Forgot password?</a></p>
+<p id="lgMsg" class="mut" style="font-size:13px"></p></div></div>
+<header><h1>Super Save Route Builder</h1>
+<div class="steps"><button data-s="load" class="on">1 Load routes</button><button data-s="addr">2 Check addresses</button><button data-s="build">3 Build routes</button><button data-s="out">4 Results</button><button data-s="plans">Saved plans</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="signOut" style="display:none">Sign out</button></header>
+<main><div id="left">
+<section id="load" class="on"><h2>Load route detail reports</h2>
+<div class="drop" id="drop"><p><b>Drop the trr111 .txt files here</b> (one per route, e.g. 1CNE.txt)</p><input type="file" id="files" multiple accept=".txt"></div>
+<div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div></section>
+
+<section id="addr"><h2>Check addresses</h2>
+<p class="mut">Each address is cleaned, then placed using City of Calgary parcel data, Google Maps (if a key is saved) and OpenStreetMap. <b>Check</b> and <b>Failed</b> rows need a look: click a row, then click the map to set the correct spot.</p>
+<div class="card" style="margin-bottom:10px"><b>Google Maps (optional, more accurate)</b><br><span class="mut">Paste your Google Maps API key. It stays in this browser only and is never put in any file. The key needs "Maps JavaScript API" and "Geocoding API" turned on, and this page's web address in its allowed websites.</span>
+<div class="row" style="margin-top:6px"><input type="password" id="gKey" placeholder="Google Maps API key" style="width:320px"> <button class="sec" id="gSave">Save key</button> <button class="sec" id="gRecheck">Re-check flagged addresses with Google</button> <label><input type="checkbox" id="gAll"> all addresses</label></div></div>
+<div class="row"><button class="act" id="geoBtn">Find missing locations</button><span id="geoMsg" class="mut"></span></div><div id="prog"><div></div></div>
+<div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div></section>
+
+<section id="build"><h2>Build routes</h2><div class="card">
+<div class="row"><label class="f">Min calls / run<input id="pMin" type="number" value="40"></label><label class="f">Max calls / run<input id="pMax" type="number" value="60"></label>
+<label class="f">Minutes per call<input id="pSvc" type="number" value="6"></label><label class="f">Max shift (hours)<input id="pShift" type="number" value="10"></label><label class="f">Runs per week (0 = auto)<input id="pRuns" type="number" value="15"></label><label class="f">Search effort<input id="pIter" type="number" value="6000"></label></div>
+<p><label><input type="checkbox" id="pLock"> Keep every call on its current day (only re-order and re-group)</label><br>
+<label><input type="checkbox" id="pKeepRoutes"> Keep current routes exactly, only re-order stops</label></p>
+<p class="mut">Calls visited more than once a week keep their spacing (Mon/Thu can become Tue/Fri). Weekend, bi-weekly, monthly and on-call calls keep their day. Runs start and end at the yard, 6025 90 Ave SE.</p>
+<button class="act" id="buildBtn">Build routes</button> <span id="buildMsg" class="mut"></span></div></section>
+
+<section id="out"><h2>Results</h2><div class="kpis" id="kpis"></div>
+<div class="row" style="margin-bottom:10px"><button class="sec" id="csvAll">Download new routes (CSV)</button><button class="sec" id="csvMoved">Download moved calls (CSV)</button><button class="sec" id="csvAddr">Download address list (CSV)</button></div>
+<div class="card" id="savePlanCard"><div class="row"><input id="planName" placeholder="Plan name, e.g. Jan 2027 rebuild" style="font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;width:280px"> <label><input type="checkbox" id="planActive"> make this the active plan</label> <button class="act" id="savePlan">Save plan</button> <span id="planMsg" class="mut"></span></div></div>
+<div id="routes"></div></section>
+<section id="plans"><h2>Saved plans</h2><p class="mut">Every saved plan keeps each call's original route and seq #. The active plan is the one drivers will get once the driver app is turned on.</p><div class="card" style="padding:0"><table id="plansTbl"></table></div></section>
+<section id="users"><h2>Users</h2><p class="mut">New sign-ups can't see anything until you turn them on here. Drivers will only matter once the driver app is added.</p><div class="card" style="padding:0"><table id="usersTbl"></table></div></section>
+</div><div id="map"></div></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>/*CORE*/</script>
+<script>/*GEO*/</script>
+<script>/*CAL*/</script>
+<script>/*OPT*/</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>/*CLOUD*/</script>
+<script>window.SEED_GEO = /*SEEDGEO*/{};</script>
+<script>
+{
+const $ = s => document.querySelector(s), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DN = RouteCore.DAY_NAMES, DIDX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+const COLORS = ["#e6194b","#3cb44b","#4363d8","#f58231","#911eb4","#008080","#f032e6","#9a6324","#800000","#808000","#000075","#469990","#e6a700","#2f4f4f","#dc143c","#00a2ff","#7b68ee","#556b2f","#ff1493","#8b4513"];
+let STOPS = [], GEO = {}, RESULT = null, selAddr = null, addrFilter = "review";
+try { GEO = JSON.parse(localStorage.getItem("ssGeoV1") || "{}"); } catch (e) {}
+for (const [k, v] of Object.entries(window.SEED_GEO || {})) if (!GEO[k]) GEO[k] = v;
+const saveGeo = () => { try { localStorage.setItem("ssGeoV1", JSON.stringify(GEO)); } catch (e) {} if (window.Cloud) Cloud.geoChanged(); };
+
+// map
+const map = L.map("map").setView([51.04, -114.06], 10);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+let layer = L.layerGroup().addTo(map);
+const YARD = [50.9705, -113.96];
+map.on("click", e => {
+  if (!selAddr) return;
+  GEO[selAddr] = Object.assign(GEO[selAddr] || {}, { lat: +e.latlng.lat.toFixed(6), lon: +e.latlng.lng.toFixed(6), conf: "Manual", how: "set by hand on map" });
+  saveGeo(); renderAddr(); drawAddr();
+});
+
+// steps
+document.querySelectorAll("header .steps button").forEach(b => b.onclick = () => show(b.dataset.s));
+function show(s) { document.querySelectorAll("header button").forEach(b => b.classList.toggle("on", b.dataset.s === s)); document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
+
+// load
+const drop = $("#drop");
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("hover"); }; drop.ondragleave = () => drop.classList.remove("hover");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("hover"); loadFiles(e.dataTransfer.files); };
+$("#files").onchange = e => loadFiles(e.target.files);
+async function loadFiles(list) {
+  const byRoute = {};
+  for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
+  for (const f of list) {
+    const txt = await f.text(); const st = RouteCore.parseReport(txt, f.name);
+    for (const r of new Set(st.map(s => s.route))) byRoute[r] = st.filter(s => s.route === r);
+  }
+  STOPS = Object.values(byRoute).flat();
+  STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
+  const rs = Object.entries(byRoute).sort();
+  $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" onclick="document.querySelector('[data-s=addr]').click()">Next: check addresses</button></p>`;
+  if (window.Cloud) Cloud.saveImport(list).catch(e => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">Could not save this import: ${esc(e.message)}</p>`));
+}
+
+// addresses
+function addrRows() {
+  const seen = new Map();
+  for (const s of STOPS) { if (!seen.has(s.address)) seen.set(s.address, { raw: s.address, postal: s.postal, clean: s.clean, n: 0, routes: new Set() }); const a = seen.get(s.address); a.n++; a.routes.add(s.route); }
+  return [...seen.values()];
+}
+function cleanText(c) { return c.kind === "x" ? c.roads.join(" & ") + ", " + c.city : (c.q || "") + (c.city && !/,/.test(c.q || "") ? ", " + c.city : ""); }
+function renderAddr() {
+  const rows = addrRows(); const cnt = { all: rows.length, review: 0, Good: 0, Approx: 0, Manual: 0 };
+  rows.forEach(r => { const g = GEO[r.raw]; const c = g ? g.conf : "Failed"; if (c === "Check" || c === "Failed") cnt.review++; cnt[c] = (cnt[c] || 0) + 1; });
+  $("#addrFilters").innerHTML = [["review", "Needs review"], ["all", "All"], ["Good", "Good"], ["Approx", "Approx"], ["Manual", "Set by hand"]].map(([k, l]) => `<button data-f="${k}" class="${addrFilter === k ? "on" : ""}">${l} (${cnt[k] || 0})</button>`).join("");
+  $("#addrFilters").querySelectorAll("button").forEach(b => b.onclick = () => { addrFilter = b.dataset.f; renderAddr(); drawAddr(); });
+  const vis = rows.filter(r => { const c = (GEO[r.raw] || {}).conf || "Failed"; return addrFilter === "all" || (addrFilter === "review" ? (c === "Check" || c === "Failed") : c === addrFilter); });
+  $("#addrTbl").innerHTML = `<tr><th>Address in system</th><th>Cleaned</th><th>Status</th><th>How it was placed</th><th>Calls</th></tr>` + vis.map(r => { const g = GEO[r.raw] || { conf: "Failed" };
+    return `<tr data-a="${esc(r.raw)}" style="cursor:pointer;${selAddr === r.raw ? "background:#e7f3ee" : ""}"><td>${esc(r.raw)}<div class="tag">${esc(r.postal)} · ${esc([...r.routes].join(", "))}</div></td><td>${esc(cleanText(r.clean))}${g.suggest ? `<div class="tag">City record: ${esc(g.suggest)}</div>` : ""}${g.postcode ? `<div class="tag">Postal: ${esc(g.postcode)}</div>` : ""}</td><td><span class="chip ${esc(g.conf)}">${esc(g.conf)}</span></td><td class="tag">${esc(g.how || "")}${r.clean.note ? "<br>" + esc(r.clean.note) : ""}</td><td class="n">${r.n}</td></tr>`; }).join("");
+  $("#addrTbl").querySelectorAll("tr[data-a]").forEach(tr => tr.onclick = () => { selAddr = tr.dataset.a; const g = GEO[selAddr]; if (g && g.lat) map.setView([g.lat, g.lon], 16); renderAddr(); drawAddr(); });
+}
+function drawAddr() {
+  layer.clearLayers();
+  L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
+  const col = { Good: "#1f8a4c", Approx: "#b7791f", Check: "#c2410c", Failed: "#b91c1c", Manual: "#2563eb" };
+  for (const r of addrRows()) { const g = GEO[r.raw]; if (!g || g.lat == null) continue;
+    L.circleMarker([g.lat, g.lon], { radius: r.raw === selAddr ? 10 : 5, color: col[g.conf] || "#555", weight: r.raw === selAddr ? 3 : 1, fillOpacity: .8 }).bindTooltip(esc(r.raw) + " — " + g.conf).on("click", ev => { L.DomEvent.stopPropagation(ev); selAddr = r.raw; renderAddr(); drawAddr(); }).addTo(layer); }
+}
+$("#geoBtn").onclick = async () => {
+  const todo = addrRows().filter(r => !GEO[r.raw] || GEO[r.raw].lat == null); let i = 0;
+  $("#geoBtn").disabled = true;
+  for (const r of todo) { $("#geoMsg").textContent = `Looking up ${++i} of ${todo.length}: ${r.raw}`; $("#prog div").style.width = (100 * i / todo.length) + "%";
+    GEO[r.raw] = await locate(r.clean); saveGeo(); }
+  $("#geoMsg").textContent = todo.length ? "Done." : "All addresses already have a location."; $("#geoBtn").disabled = false; renderAddr(); drawAddr();
+};
+// ---- Google Maps geocoding (browser Maps JavaScript API, key kept in localStorage only)
+let gGeocoder = null;
+const gKey = () => localStorage.getItem("ssGKey") || "";
+$("#gKey").value = gKey() ? "••••••••" : "";
+$("#gSave").onclick = () => { const v = $("#gKey").value.trim(); if (v && !v.startsWith("•")) { localStorage.setItem("ssGKey", v); gGeocoder = null; } $("#gKey").value = gKey() ? "••••••••" : ""; $("#geoMsg").textContent = gKey() ? "Google key saved in this browser." : "No key saved."; };
+function loadGoogle() {
+  if (gGeocoder) return Promise.resolve(gGeocoder);
+  return new Promise((res, rej) => {
+    window.__gInit = async () => { try { const { Geocoder } = await google.maps.importLibrary("geocoding"); gGeocoder = new Geocoder(); res(gGeocoder); } catch (e) { rej(e); } };
+    window.gm_authFailure = () => rej(new Error("Google rejected the key (check allowed websites and that the APIs are enabled)."));
+    const sc = document.createElement("script"); sc.async = true;
+    sc.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(gKey()) + "&loading=async&callback=__gInit&v=weekly";
+    sc.onerror = () => rej(new Error("Could not load Google Maps")); document.head.appendChild(sc);
+  });
+}
+function gQuery(c) {
+  if (c.kind === "x" && c.roads) return c.roads.join(" & ") + ", " + (c.city || "Calgary") + ", AB";
+  if (c.q) return c.q + (c.city && !/,/.test(c.q) ? ", " + c.city : "") + ", AB";
+  return c.raw;
+}
+async function googleLocate(c) {
+  const gc = await loadGoogle();
+  const req = { address: gQuery(c), region: "ca", componentRestrictions: { country: "CA" }, bounds: { south: 50.3, west: -115.2, north: 51.8, east: -112.8 } };
+  let r; try { r = await gc.geocode(req); } catch (e) { if (/ZERO_RESULTS/.test(e.code || e.message)) return null; throw e; }
+  const x = r.results && r.results[0]; if (!x) return null;
+  const lt = x.geometry.location_type, loc = x.geometry.location;
+  const lat = loc.lat(), lon = loc.lng();
+  if (lat < 49.9 || lat > 52.2 || lon < -115.6 || lon > -112.3) return null; // outside the service area
+  const pc = (x.address_components.find(a => a.types.includes("postal_code")) || {}).long_name || "";
+  const conf = x.partial_match ? "Check" : lt === "ROOFTOP" ? "Good" : lt === "RANGE_INTERPOLATED" ? "Approx" : (c.kind === "x" && x.types.includes("intersection")) ? "Good" : "Check";
+  return { lat, lon, conf, postcode: pc, how: "Google: " + x.formatted_address + " (" + lt.toLowerCase().replace(/_/g, " ") + (x.partial_match ? ", partial match" : "") + ")", suggest: x.formatted_address, source: "google" };
+}
+const rank = { Good: 3, Manual: 4, Approx: 2, Check: 1, Failed: 0 };
+$("#gRecheck").onclick = async () => {
+  if (!gKey()) { $("#geoMsg").textContent = "Save a Google key first."; return; }
+  const all = $("#gAll").checked;
+  const todo = addrRows().filter(r => { const g = GEO[r.raw]; return all ? !(g && g.conf === "Manual") : !g || g.conf === "Check" || g.conf === "Failed" || g.conf === "Approx"; });
+  $("#gRecheck").disabled = true; let i = 0, better = 0;
+  try {
+    for (const r of todo) { $("#geoMsg").textContent = `Google ${++i} of ${todo.length}: ${r.raw}`; $("#prog div").style.width = (100 * i / todo.length) + "%";
+      const g = await googleLocate(r.clean); const old = GEO[r.raw];
+      if (g && (!old || old.lat == null || rank[g.conf] > rank[old.conf] || (all && rank[g.conf] >= rank[old.conf]))) { if (old && old.lat != null) g.prev = [old.lat, old.lon, old.conf]; GEO[r.raw] = g; better++; saveGeo(); }
+      await new Promise(z => setTimeout(z, 60)); }
+    $("#geoMsg").textContent = `Done. Google improved ${better} of ${todo.length}.`;
+  } catch (e) { $("#geoMsg").textContent = "Google error: " + e.message; }
+  $("#gRecheck").disabled = false; renderAddr(); drawAddr();
+};
+async function locate(c) {
+  if (c.kind === "street" && c.city === "Calgary" && c.number) {
+    const p = await CalgaryData.parcel(c.number, c.street).catch(() => null);
+    if (p && p.found) { const off = Math.abs(p.nearestNo - parseInt(c.number, 10));
+      if (p.exact || off <= 60) return { lat: p.lat, lon: p.lon, conf: p.exact ? "Good" : "Approx", how: (p.exact ? "City of Calgary parcel " : "nearest City parcel (" + off + " numbers away) ") + p.address + (p.street.how !== "exact" ? " (" + p.street.how + ")" : ""), suggest: p.address }; }
+  }
+  if (gKey()) { const g = await googleLocate(c).catch(() => null); if (g && g.conf !== "Check") return g; const o = await RouteGeo.geocode(c); return g && (!o || rank[g.conf] >= rank[o.conf]) ? g : o; }
+  return RouteGeo.geocode(c);
+}
+
+// build
+$("#buildBtn").onclick = async () => {
+  const msg = t => $("#buildMsg").textContent = t;
+  const miss = addrRows().filter(r => !GEO[r.raw] || GEO[r.raw].lat == null);
+  if (miss.length) { msg(miss.length + " addresses have no location yet; set them in step 2 first."); return; }
+  $("#buildBtn").disabled = true;
+  try {
+    const locKey = s => { const g = GEO[s.address]; return g.lat.toFixed(5) + "," + g.lon.toFixed(5); };
+    const keys = ["yard"], coords = [YARD], idx = { yard: 0 };
+    for (const s of STOPS) { const k = locKey(s); if (!(k in idx)) { idx[k] = coords.length; keys.push(k); const g = GEO[s.address]; coords.push([g.lat, g.lon]); } s.loc = idx[k]; }
+    msg("Getting driving times for " + coords.length + " locations…");
+    const MX = await matrix(coords, msg);
+    const calls = STOPS.map(s => ({ id: s.id, loc: s.loc, day: DIDX[s.route_day], pattern: s.days.map(d => DIDX[d]), freq: s.freq, customer: s.customer, route: s.route }));
+    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: $("#pLock").checked, coords };
+    // current routes as driven today
+    const cur = {}; for (const s of STOPS) (cur[s.route] = cur[s.route] || []).push(s);
+    const current = Object.entries(cur).map(([r, x]) => { x.sort((a, b) => a.seq - b.seq); const L = x.map(s => s.loc); return { name: r, day: DIDX[x[0].route_day], calls: x.length, dur: RouteOpt.routeCost(MX.dur, L), dist: RouteOpt.routeCost(MX.dist, L) }; });
+    let runs;
+    msg("Optimizing…"); await new Promise(r => setTimeout(r, 30));
+    if ($("#pKeepRoutes").checked) {
+      runs = Object.entries(cur).map(([r, x]) => { const L = [...new Set(x.map(s => s.loc))]; const Ml = [0, ...L].map(a => [0, ...L].map(b => MX.dur[a][b])); const ord = RouteCore.solveTSP(Ml); const locs = ord.map(k => L[k - 1]);
+        return { name: r, day: DIDX[x[0].route_day], stops: locs.flatMap(l => x.filter(s => s.loc === l).sort((a, b) => a.seq - b.seq).map(s => s.id)) }; });
+    } else {
+      runs = RouteOpt.solve(calls, MX.dur, P).filter(r => r.stops.length);
+      nameRuns(runs, coords);
+    }
+    runs.forEach(r => { const L = r.stops.map(id => STOPS[id].loc); r.dur = RouteOpt.routeCost(MX.dur, L); r.dist = RouteOpt.routeCost(MX.dist, L); r.calls = r.stops.length; });
+    RESULT = { runs, current, P, MX, coords, approx: MX.approx };
+    msg("Done."); show("out");
+  } catch (e) { msg("Error: " + e.message); console.error(e); }
+  $("#buildBtn").disabled = false;
+};
+async function matrix(coords, msg) {
+  const n = coords.length, dur = Array.from({ length: n }, () => new Array(n).fill(0)), dist = Array.from({ length: n }, () => new Array(n).fill(0));
+  const B = 50; let ok = true;
+  for (let i = 0; i < n && ok; i += B) for (let j = 0; j < n && ok; j += B) {
+    const src = coords.slice(i, i + B), dst = coords.slice(j, j + B), all = src.concat(dst);
+    const url = "https://router.project-osrm.org/table/v1/driving/" + all.map(p => p[1].toFixed(5) + "," + p[0].toFixed(5)).join(";") + "?annotations=duration,distance&sources=" + src.map((_, k) => k).join(";") + "&destinations=" + dst.map((_, k) => src.length + k).join(";");
+    msg && msg(`Driving times: block ${i / B + 1}.${j / B + 1}`);
+    let res = null; for (let t = 0; t < 4 && !res; t++) { try { const r = await fetch(url); if (r.ok) { const js = await r.json(); if (js.code === "Ok") res = js; } } catch (e) {} if (!res) await new Promise(r => setTimeout(r, 1500 * (t + 1))); }
+    if (!res) { ok = false; break; }
+    for (let a = 0; a < src.length; a++) for (let b = 0; b < dst.length; b++) { dur[i + a][j + b] = res.durations[a][b] || 0; dist[i + a][j + b] = res.distances[a][b] || 0; }
+  }
+  if (ok) return { dur, dist };
+  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const d = RouteCore.hav(coords[a], coords[b]) * 1.35; dist[a][b] = d; dur[a][b] = d / 11; }
+  return { dur, dist, approx: true };
+}
+function nameRuns(runs, coords) {
+  // Re-use the old route code that shares the most calls with each new run, so the moved list stays short.
+  const C0 = [51.045, -114.063], taken = new Set();
+  const pairs = [];
+  runs.forEach((r, i) => { const cnt = {}; r.stops.forEach(id => { const s = STOPS[id]; if (+s.route[0] === r.day || DIDX[s.route_day] === r.day) cnt[s.route] = (cnt[s.route] || 0) + 1; });
+    for (const [k, v] of Object.entries(cnt)) if (+k[0] % 7 === r.day % 7) pairs.push([v, i, k]); });
+  pairs.sort((a, b) => b[0] - a[0]);
+  for (const [v, i, k] of pairs) if (!runs[i].name && !taken.has(k)) { runs[i].name = k; taken.add(k); }
+  for (const r of runs) if (!r.name) {
+    const pts = r.stops.map(id => coords[STOPS[id].loc]); const lat = pts.reduce((s, p) => s + p[0], 0) / pts.length, lon = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const q = (lat >= C0[0] ? "N" : "S") + (lon >= C0[1] ? "E" : "W");
+    let name = (r.day || 7) + "C" + q, n = 2; while (taken.has(name)) name = (r.day || 7) + "C" + q[0] + n++;
+    r.name = name; taken.add(name);
+  }
+  runs.sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
+}
+const fmtH = s => (s / 3600).toFixed(1) + " h", fmtKm = m => Math.round(m / 1000) + " km";
+function drawRoutes() {
+  const R = RESULT, sum = (a, k) => a.reduce((s, x) => s + x[k], 0);
+  const oldRoute = {}; STOPS.forEach(s => oldRoute[s.id] = s.route);
+  const svc = R.P.serviceSec;
+  $("#kpis").innerHTML = [["Runs per week", R.current.length + " → " + R.runs.length], ["Driving per week", fmtH(sum(R.current, "dur")) + " → " + fmtH(sum(R.runs, "dur"))], ["Km per week", fmtKm(sum(R.current, "dist")) + " → " + fmtKm(sum(R.runs, "dist"))], ["Calls moved", R.runs.reduce((s, r) => s + r.stops.filter(id => oldRoute[id] !== r.name).length, 0)]].map(([l, v]) => `<div class="kpi"><span class="mut">${l}</span><b>${v}</b></div>`).join("") + (R.approx ? `<p class="mut">Road routing service was unreachable, so distances are estimates.</p>` : "");
+  layer.clearLayers(); L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
+  $("#routes").innerHTML = R.runs.map((r, i) => {
+    const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
+    const pts = [YARD, ...r.stops.map(id => R.coords[STOPS[id].loc]), YARD]; L.polyline(pts, { color: c, weight: 3, opacity: .8 }).bindTooltip(r.name).addTo(layer);
+    r.stops.forEach((id, k) => L.circleMarker(R.coords[STOPS[id].loc], { radius: 5, color: c, fillOpacity: .9 }).bindTooltip(`${r.name} #${k + 1}: ${esc(STOPS[id].name)}<br>${esc(STOPS[id].address)}<br>was ${esc(STOPS[id].route)} seq ${STOPS[id].seq}`).addTo(layer));
+    return `<div class="card route" style="--c:${c}"><h3><span>${esc(r.name)} · ${DN[r.day]}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
+<details><summary>Show stops</summary><table><tr><th>#</th><th>Was</th><th>Customer / Loc</th><th>Name</th><th>Address</th><th>Days</th><th>Notes</th></tr>` + r.stops.map((id, k) => { const s = STOPS[id], mv = s.route !== r.name;
+      return `<tr class="${mv ? "moved" : ""}"><td class="n">${(k + 1) * 10}</td><td>${esc(s.route)} ${s.seq}${mv ? " <b>moved</b>" : ""}</td><td>${esc(s.customer)} / ${esc(s.loc_no)}</td><td>${esc(s.name)}</td><td>${esc(s.address)}</td><td>${esc(s.days.join(" "))}</td><td class="tag">${esc(s.notes)}</td></tr>`; }).join("") + `</table></details></div>`; }).join("");
+}
+function csv(rows) { return rows.map(r => r.map(v => { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\n"); }
+function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = name; a.click(); }
+function newDays(s, run) { return run ? DN[run.day] : ""; }
+$("#csvAll").onclick = () => { const R = RESULT; if (!R) return; const rows = [["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address (system)", "Address (cleaned)", "Location status", "Postal (system)", "Service days (old)", "Freq", "Notes", "Lat", "Lon"]];
+  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id], g = GEO[s.address] || {}; rows.push([r.name, (k + 1) * 10, DN[r.day], s.route, s.seq, s.route !== r.name ? "YES" : "", s.customer, s.loc_no, s.name, s.address, g.suggest || cleanText(s.clean), g.conf, s.postal, s.days.join(" "), s.freq, s.notes, g.lat, g.lon]); }));
+  download("new_routes.csv", csv(rows)); };
+$("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = [["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day"]];
+  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id]; if (s.route !== r.name) rows.push([s.customer, s.loc_no, s.name, s.address, s.route, s.seq, r.name, (k + 1) * 10, DN[r.day]]); }));
+  download("moved_calls.csv", csv(rows)); };
+$("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
+  addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
+  download("addresses.csv", csv(rows)); };
+window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, renderAddr, drawAddr, show, saveGeo, csv, download, esc, DN };
+document.dispatchEvent(new Event("app-ready"));
+}
+</script></body></html>
