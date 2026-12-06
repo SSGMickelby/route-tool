@@ -1,9 +1,15 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Super Save Route Builder</title>
+<script>document.documentElement.dataset.theme=localStorage.getItem("ssTheme")||"dark";</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#f6f7f4;--ink:#1d2321;--mut:#5d6762;--line:#d9ddd8;--brand:#0f6e56;--good:#1f8a4c;--approx:#b7791f;--check:#c2410c;--fail:#b91c1c;--card:#fff}
+:root{--bg:#f6f7f4;--ink:#1d2321;--mut:#5d6762;--line:#d9ddd8;--brand:#0f6e56;--accent:#0f6e56;--good:#1f8a4c;--approx:#b7791f;--check:#c2410c;--fail:#b91c1c;--card:#fff;--th:#eef1ed;--hover:#eef7f3;--sel:#e7f3ee;--movedbg:#fff7e6;--track:#e5e7e3;--input:#fff}
+:root[data-theme=dark]{--bg:#14181a;--ink:#e6eae8;--mut:#9aa6a1;--line:#2e3638;--brand:#145c49;--accent:#4fc39b;--card:#1c2224;--th:#232b2d;--hover:#1f2d29;--sel:#1f3a32;--movedbg:#3a3018;--track:#2a3133;--input:#12171a;color-scheme:dark}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+:root[data-theme=dark] .leaflet-control-zoom a,:root[data-theme=dark] .leaflet-control-attribution{background:#1c2224;color:#e6eae8}
+:root[data-theme=dark] a{color:#6fd3b0}
+input,select,textarea{background:var(--input);color:var(--ink);border:1px solid var(--line)}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--brand);color:#fff;padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 header h1{font-size:20px;margin:0;font-weight:700}header .steps{display:flex;gap:6px;flex-wrap:wrap}
@@ -15,22 +21,22 @@ section{display:none}section.on{display:block}
 h2{font-size:18px;margin:4px 0 10px}p.mut,.mut{color:var(--mut)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 12px}
 button.act{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
-button.sec{background:#fff;color:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+button.sec{background:var(--card);color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
-th{position:sticky;top:0;background:#eef1ed;font-weight:600}td.n{text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--th);font-weight:600}td.n{text-align:right;white-space:nowrap}
 .chip{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:#fff}
 .Good{background:var(--good)}.Approx{background:var(--approx)}.Check{background:var(--check)}.Failed{background:var(--fail)}.Manual{background:#2563eb}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut)}
 label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:110px;color:var(--ink)}
-.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;background:#fff}
-.drop.hover{border-color:var(--brand);background:#eef7f3}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;background:var(--card)}
+.drop.hover{border-color:var(--accent);background:var(--hover)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kpi b{display:block;font-size:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kpi b{display:block;font-size:22px}
 .route{border-left:6px solid var(--c,#999)}.route h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.moved{background:#fff7e6}.tag{font-size:11px;color:var(--mut)}
-#prog{height:6px;background:#e5e7e3;border-radius:3px;overflow:hidden;margin:8px 0}#prog div{height:100%;width:0;background:var(--brand);transition:width .2s}
-.filters{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.filters button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}.filters button.on{border-color:var(--brand);color:var(--brand);font-weight:600}
+.moved{background:var(--movedbg)}.tag{font-size:11px;color:var(--mut)}
+#prog{height:6px;background:var(--track);border-radius:3px;overflow:hidden;margin:8px 0}#prog div{height:100%;width:0;background:var(--brand);transition:width .2s}
+.filters{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.filters button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}.filters button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto}#map{height:420px}}
 </style></head><body>
 <div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:5000;display:flex;align-items:center;justify-content:center">
@@ -42,7 +48,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 <p class="mut" style="font-size:13px"><a href="#" id="lgReset">Forgot password?</a></p>
 <p id="lgMsg" class="mut" style="font-size:13px"></p></div></div>
 <header><h1>Super Save Route Builder</h1>
-<div class="steps"><button data-s="load" class="on">1 Load routes</button><button data-s="addr">2 Check addresses</button><button data-s="build">3 Build routes</button><button data-s="out">4 Results</button><button data-s="plans">Saved plans</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="signOut" style="display:none">Sign out</button></header>
+<div class="steps"><button data-s="load" class="on">1 Load routes</button><button data-s="addr">2 Check addresses</button><button data-s="build">3 Build routes</button><button data-s="out">4 Results</button><button data-s="plans">Saved plans</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="themeBtn" title="Switch light / dark">☀︎ Light</button><button id="signOut" style="display:none">Sign out</button></header>
 <main><div id="left">
 <section id="load" class="on"><h2>Load route detail reports</h2>
 <div class="drop" id="drop"><p><b>Drop the trr111 .txt files here</b> (one per route, e.g. 1CNE.txt)</p><input type="file" id="files" multiple accept=".txt"></div>
@@ -918,6 +924,8 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 const $ = s => document.querySelector(s), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const DN = RouteCore.DAY_NAMES, DIDX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 const COLORS = ["#e6194b","#3cb44b","#4363d8","#f58231","#911eb4","#008080","#f032e6","#9a6324","#800000","#808000","#000075","#469990","#e6a700","#2f4f4f","#dc143c","#00a2ff","#7b68ee","#556b2f","#ff1493","#8b4513"];
+function themeLbl(){ $("#themeBtn").textContent = document.documentElement.dataset.theme === "dark" ? "☀︎ Light" : "☾ Dark"; }
+$("#themeBtn").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; localStorage.setItem("ssTheme", t); themeLbl(); }; themeLbl();
 let STOPS = [], GEO = {}, RESULT = null, selAddr = null, addrFilter = "review";
 try { GEO = JSON.parse(localStorage.getItem("ssGeoV1") || "{}"); } catch (e) {}
 for (const [k, v] of Object.entries(window.SEED_GEO || {})) if (!GEO[k]) GEO[k] = v;
@@ -971,7 +979,7 @@ function renderAddr() {
   $("#addrFilters").querySelectorAll("button").forEach(b => b.onclick = () => { addrFilter = b.dataset.f; renderAddr(); drawAddr(); });
   const vis = rows.filter(r => { const c = (GEO[r.raw] || {}).conf || "Failed"; return addrFilter === "all" || (addrFilter === "review" ? (c === "Check" || c === "Failed") : c === addrFilter); });
   $("#addrTbl").innerHTML = `<tr><th>Address in system</th><th>Cleaned</th><th>Status</th><th>How it was placed</th><th>Calls</th></tr>` + vis.map(r => { const g = GEO[r.raw] || { conf: "Failed" };
-    return `<tr data-a="${esc(r.raw)}" style="cursor:pointer;${selAddr === r.raw ? "background:#e7f3ee" : ""}"><td>${esc(r.raw)}<div class="tag">${esc(r.postal)} · ${esc([...r.routes].join(", "))}</div></td><td>${esc(cleanText(r.clean))}${g.suggest ? `<div class="tag">City record: ${esc(g.suggest)}</div>` : ""}${g.postcode ? `<div class="tag">Postal: ${esc(g.postcode)}</div>` : ""}</td><td><span class="chip ${esc(g.conf)}">${esc(g.conf)}</span></td><td class="tag">${esc(g.how || "")}${r.clean.note ? "<br>" + esc(r.clean.note) : ""}</td><td class="n">${r.n}</td></tr>`; }).join("");
+    return `<tr data-a="${esc(r.raw)}" style="cursor:pointer;${selAddr === r.raw ? "background:var(--sel)" : ""}"><td>${esc(r.raw)}<div class="tag">${esc(r.postal)} · ${esc([...r.routes].join(", "))}</div></td><td>${esc(cleanText(r.clean))}${g.suggest ? `<div class="tag">City record: ${esc(g.suggest)}</div>` : ""}${g.postcode ? `<div class="tag">Postal: ${esc(g.postcode)}</div>` : ""}</td><td><span class="chip ${esc(g.conf)}">${esc(g.conf)}</span></td><td class="tag">${esc(g.how || "")}${r.clean.note ? "<br>" + esc(r.clean.note) : ""}</td><td class="n">${r.n}</td></tr>`; }).join("");
   $("#fixCard").style.display = selAddr ? "" : "none"; if (selAddr && $("#fixWho").textContent !== selAddr) { $("#fixWho").textContent = selAddr; $("#fixIn").value = ""; $("#fixMsg").textContent = ""; }
   $("#addrTbl").querySelectorAll("tr[data-a]").forEach(tr => tr.onclick = () => { selAddr = tr.dataset.a; const g = GEO[selAddr]; if (g && g.lat) map.setView([g.lat, g.lon], 16); renderAddr(); drawAddr(); });
 }
