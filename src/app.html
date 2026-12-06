@@ -59,8 +59,8 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 <div class="card" style="margin-bottom:10px"><b>Google Maps (optional, more accurate)</b><br><span class="mut">Paste your Google Maps API key. It stays in this browser only and is never put in any file. The key needs "Maps JavaScript API" and "Geocoding API" turned on, and this page's web address in its allowed websites.</span>
 <div class="row" style="margin-top:6px"><input type="password" id="gKey" placeholder="Google Maps API key" style="width:320px"> <button class="sec" id="gSave">Save key</button> <button class="sec" id="gRecheck">Re-check flagged addresses with Google</button> <label><input type="checkbox" id="gAll"> all addresses</label></div></div>
 <div class="row"><button class="act" id="geoBtn">Find missing locations</button><span id="geoMsg" class="mut"></span></div><div id="prog"><div></div></div>
-<div class="card" id="fixCard" style="margin:10px 0;display:none"><b>Fix: <span id="fixWho"></span></b><br><span class="mut">Type a better address, cross streets (e.g. <i>17 Ave &amp; 37 St SW</i>), or latitude, longitude (e.g. <i>51.0447, -114.0719</i>). You can also paste a Google Maps link, or just click the map.</span>
-<div class="row" style="margin-top:6px"><input id="fixIn" placeholder="Address, cross streets, or lat, long" style="width:360px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px"> <button class="act" id="fixGo">Find &amp; set</button> <span id="fixMsg" class="mut"></span></div></div>
+<div class="card" id="fixCard" style="margin:10px 0;display:none"><b>Fix: <span id="fixWho"></span></b><br><span class="mut">Type a better address, cross streets (e.g. <i>17 Ave &amp; 37 St SW</i>), latitude, longitude (e.g. <i>51.0447, -114.0719</i>), or a Google plus code (e.g. <i>2WVH+V6</i>). You can also paste a Google Maps link, or just click the map.</span>
+<div class="row" style="margin-top:6px"><input id="fixIn" placeholder="Address, cross streets, lat, long, or plus code" style="width:360px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px"> <button class="act" id="fixGo">Find &amp; set</button> <span id="fixMsg" class="mut"></span></div></div>
 <div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div></section>
 
 <section id="build"><h2>Build routes</h2><div class="card">
@@ -202,8 +202,29 @@ function setFix(lat, lon, how) {
   GEO[selAddr] = Object.assign(GEO[selAddr] || {}, { lat: +lat.toFixed(6), lon: +lon.toFixed(6), conf: "Manual", how });
   saveGeo(); map.setView([lat, lon], 17); $("#fixMsg").textContent = "Set. " + how; renderAddr(); drawAddr();
 }
+// Plus Codes (Open Location Code), decoded locally; short codes are taken as near Calgary
+const OLC = "23456789CFGHJMPQRVWX", OLC_RES = [20, 1, .05, .0025, .000125];
+function olcEncode(lat, lng) { lat += 90; lng += 180; let c = ""; for (const r of OLC_RES) { const a = Math.floor(lat / r), b = Math.floor(lng / r); lat -= a * r; lng -= b * r; c += OLC[a] + OLC[b]; } return c; }
+function olcDecode(code) { // code without '+', at least 8 chars
+  let lat = -90, lng = -180, rl = 20, rg = 20;
+  for (let i = 0; i < Math.min(code.length, 10); i += 2) { rl = rg = OLC_RES[i / 2]; lat += OLC.indexOf(code[i]) * rl; lng += OLC.indexOf(code[i + 1]) * rg; }
+  for (let i = 10; i < code.length; i++) { const d = OLC.indexOf(code[i]); rl /= 5; rg /= 4; lat += Math.floor(d / 4) * rl; lng += (d % 4) * rg; }
+  return [lat + rl / 2, lng + rg / 2];
+}
+function plusCode(t) {
+  const m = t.toUpperCase().match(/\b([23456789CFGHJMPQRVWX]{2,8})\+([23456789CFGHJMPQRVWX]{2,5})?/); if (!m) return null;
+  let pre = m[1], post = m[2] || ""; if (pre.length % 2) return null;
+  const pad = 8 - pre.length, ref = [51.0447, -114.0719];
+  if (pad) { const res = Math.pow(20, 2 - pad / 2); pre = olcEncode(ref[0], ref[1]).slice(0, pad) + pre;
+    let [la, lo] = olcDecode(pre + post); const h = res / 2;
+    if (ref[0] + h < la) la -= res; else if (ref[0] - h > la) la += res;
+    if (ref[1] + h < lo) lo -= res; else if (ref[1] - h > lo) lo += res;
+    return [la, lo, m[0]]; }
+  const [la, lo] = olcDecode(pre + post); return [la, lo, m[0]];
+}
 async function doFix() {
   if (!selAddr) return; const t = $("#fixIn").value.trim(); if (!t) return;
+  const pc = plusCode(t); if (pc) return setFix(pc[0], pc[1], "plus code " + pc[2]);
   const m = t.match(/(-?\d{2}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)/);
   if (m) { let a = +m[1], b = +m[2]; if (a < 0 && b > 0) [a, b] = [b, a]; if (b > 0) b = -b; return setFix(a, b, "typed coordinates " + a + ", " + b); }
   if (!gKey()) { $("#fixMsg").textContent = "Save a Google key above to look up typed addresses, or type lat, long, or click the map."; return; }
