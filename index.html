@@ -34,7 +34,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kpi b{display:block;font-size:22px}
 .route{border-left:6px solid var(--c,#999)}.route h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.moved{background:var(--movedbg)}.tag{font-size:11px;color:var(--mut)}
+.moved{background:var(--movedbg)}.route.selrun{outline:2px solid var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}.stopnum{width:22px;height:22px;border-radius:50%;color:#fff;font:600 11px/22px system-ui;text-align:center;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}.tag{font-size:11px;color:var(--mut)}
 #prog{height:6px;background:var(--track);border-radius:3px;overflow:hidden;margin:8px 0}#prog div{height:100%;width:0;background:var(--brand);transition:width .2s}
 .filters{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.filters button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}.filters button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto}#map{height:420px}}
@@ -1139,7 +1139,7 @@ $("#buildBtn").onclick = async () => {
       nameRuns(runs, coords);
     }
     runs.forEach(r => { const L = r.stops.map(id => STOPS[id].loc); r.dur = RouteOpt.routeCost(MX.dur, L); r.dist = RouteOpt.routeCost(MX.dist, L); r.calls = r.stops.length; });
-    RESULT = { runs, current, P, MX, coords, approx: MX.approx };
+    RESULT = { runs, current, P, MX, coords, approx: MX.approx }; selRun = null;
     msg("Done."); show("out");
   } catch (e) { msg("Error: " + e.message); console.error(e); }
   $("#buildBtn").disabled = false;
@@ -1181,14 +1181,32 @@ function drawRoutes() {
   const oldRoute = {}; STOPS.forEach(s => oldRoute[s.id] = s.route);
   const svc = R.P.serviceSec;
   $("#kpis").innerHTML = [["Runs per week", R.current.length + " → " + R.runs.length], ["Driving per week", fmtH(sum(R.current, "dur")) + " → " + fmtH(sum(R.runs, "dur"))], ["Km per week", fmtKm(sum(R.current, "dist")) + " → " + fmtKm(sum(R.runs, "dist"))], ["Calls moved", R.runs.reduce((s, r) => s + r.stops.filter(id => oldRoute[id] !== r.name).length, 0)]].map(([l, v]) => `<div class="kpi"><span class="mut">${l}</span><b>${v}</b></div>`).join("") + (R.approx ? `<p class="mut">Road routing service was unreachable, so distances are estimates.</p>` : "");
-  layer.clearLayers(); L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
-  $("#routes").innerHTML = R.runs.map((r, i) => {
+  drawRouteMap(false);
+  $("#routes").innerHTML = `<div class="row" style="margin-bottom:8px"><span class="mut">Click a route to show only it on the map.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div>` + R.runs.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
-    const pts = [YARD, ...r.stops.map(id => R.coords[STOPS[id].loc]), YARD]; L.polyline(pts, { color: c, weight: 3, opacity: .8 }).bindTooltip(r.name).addTo(layer);
-    r.stops.forEach((id, k) => L.circleMarker(R.coords[STOPS[id].loc], { radius: 5, color: c, fillOpacity: .9 }).bindTooltip(`${r.name} #${k + 1}: ${esc(STOPS[id].name)}<br>${esc(STOPS[id].address)}<br>was ${esc(STOPS[id].route)} seq ${STOPS[id].seq}`).addTo(layer));
-    return `<div class="card route" style="--c:${c}"><h3><span>${esc(r.name)} · ${DN[r.day]}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
+    return `<div class="card route${selRun === i ? " selrun" : ""}" data-run="${i}" style="--c:${c}"><h3 style="cursor:pointer"><span>${esc(r.name)} · ${DN[r.day]}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
 <details><summary>Show stops</summary><table><tr><th>#</th><th>Was</th><th>Customer / Loc</th><th>Name</th><th>Address</th><th>Days</th><th>Notes</th></tr>` + r.stops.map((id, k) => { const s = STOPS[id], mv = s.route !== r.name;
       return `<tr class="${mv ? "moved" : ""}"><td class="n">${(k + 1) * 10}</td><td>${esc(s.route)} ${s.seq}${mv ? " <b>moved</b>" : ""}</td><td>${esc(s.customer)} / ${esc(s.loc_no)}</td><td>${esc(s.name)}</td><td>${esc(s.address)}</td><td>${esc(s.days.join(" "))}</td><td class="tag">${esc(s.notes)}</td></tr>`; }).join("") + `</table></details></div>`; }).join("");
+  $("#allRuns").onclick = () => selectRun(null);
+  $("#routes").querySelectorAll(".route h3").forEach(h => h.onclick = () => { const i = +h.parentNode.dataset.run; selectRun(selRun === i ? null : i); });
+}
+let selRun = null;
+function selectRun(i) { selRun = i; document.querySelectorAll("#routes .route").forEach(el => el.classList.toggle("selrun", +el.dataset.run === i)); drawRouteMap(true); }
+function drawRouteMap(fit) {
+  const R = RESULT; if (!R) return;
+  layer.clearLayers(); L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
+  const bounds = [YARD];
+  R.runs.forEach((r, i) => {
+    if (selRun != null && selRun !== i) return;
+    const c = COLORS[i % COLORS.length], one = selRun === i;
+    const pts = [YARD, ...r.stops.map(id => R.coords[STOPS[id].loc]), YARD]; bounds.push(...pts);
+    L.polyline(pts, { color: c, weight: one ? 4 : 3, opacity: .85 }).bindTooltip(r.name + " · " + DN[r.day]).on("click", () => selectRun(i)).addTo(layer);
+    r.stops.forEach((id, k) => { const st = STOPS[id], mv = st.route !== r.name, ll = R.coords[st.loc];
+      const tip = `${r.name} #${(k + 1) * 10}: ${esc(st.name)}<br>${esc(st.address)}<br>${mv ? "<b>moved</b> from " : "was "}${esc(st.route)} seq ${st.seq}`;
+      if (one) L.marker(ll, { icon: L.divIcon({ className: "", html: `<div class="stopnum" style="background:${c};${mv ? "outline:2px solid #ffd400;" : ""}">${k + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).bindTooltip(tip).addTo(layer);
+      else L.circleMarker(ll, { radius: 5, color: c, fillOpacity: .9 }).bindTooltip(tip).on("click", () => selectRun(i)).addTo(layer); });
+  });
+  if (fit && bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30] });
 }
 function csv(rows) { return rows.map(r => r.map(v => { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\n"); }
 function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = name; a.click(); }
@@ -1202,7 +1220,7 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, renderAddr, drawAddr, show, saveGeo, csv, download, esc, DN };
+window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = null; }, renderAddr, drawAddr, show, saveGeo, csv, download, esc, DN };
 document.dispatchEvent(new Event("app-ready"));
 }
 </script></body></html>
