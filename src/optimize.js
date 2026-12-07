@@ -27,6 +27,10 @@
     if (opts.lockDays) return fixed;
     if (freq !== "W") return fixed;                    // bi-weekly, monthly, on-call, every-x: keep day
     if (pattern.some(d => d === 6 || d === 0)) return fixed; // weekend patterns stay
+    if (pattern.length === 2 && opts.twoXPairs && opts.twoXPairs.length) { // 2x a week: any allowed pair
+      const ps = opts.twoXPairs.map(p => p.slice().sort());
+      if (!opts.twoXForce && !ps.some(p => p.join() === pattern.slice().sort().join())) ps.push(pattern.slice());
+      return ps; }
     const out = [];
     const min = Math.min(...pattern), max = Math.max(...pattern);
     for (let k = 1 - min; k <= 5 - max; k++) out.push(pattern.map(d => d + k));
@@ -110,10 +114,10 @@
     const placement = new Map(); // unit -> {option, slots:[{run,item}]}
     // neighbourhood day consistency: one-day calls near each other should share a day
     const near = new Map();
-    if (opts.sameDaySec && opts.coords) { const one = units.filter(u => u.pattern.length === 1);
-      for (const a of one) near.set(a, one.filter(b => b !== a && b.loc !== a.loc && dkm(opts.coords[a.loc], opts.coords[b.loc]) < opts.sameDayKm)); }
-    const dayOfU = u => { const p = placement.get(u); return p ? p.option[0] : null; };
-    function splitCost(u, d) { const nb = near.get(u); if (!nb) return 0; let c = 0; for (const b of nb) { const db = dayOfU(b); if (db != null && db !== d) c++; } return c * opts.sameDaySec; }
+    if (opts.sameDaySec && opts.coords) { const wk = units.filter(u => u.freq === "W" && u.pattern.length <= 2);
+      for (const a of wk) near.set(a, wk.filter(b => b !== a && b.loc !== a.loc && b.pattern.length === a.pattern.length && dkm(opts.coords[a.loc], opts.coords[b.loc]) < opts.sameDayKm)); }
+    const dayOfU = u => { const p = placement.get(u); return p ? p.option.join() : null; };
+    function splitCost(u, opt) { const nb = near.get(u); if (!nb) return 0; const d = opt.join(); let c = 0; for (const b of nb) { const db = dayOfU(b); if (db != null && db !== d) c++; } return c * opts.sameDaySec; }
     function removeUnit(u) {
       const pl = placement.get(u); if (!pl) return;
       for (const s of pl.slots) { const i = s.run.items.indexOf(s.item); if (i >= 0) s.run.items.splice(i, 1); }
@@ -130,7 +134,7 @@
           if (!bd) { total = Infinity; break; }
           total += bd.delta; choice.push(bd);
         }
-        total += dayPen(u, opt); if (opts.sameDaySec && opt.length === 1) total += splitCost(u, opt[0]);
+        total += dayPen(u, opt); if (opts.sameDaySec) total += splitCost(u, opt);
         if (!best || total < best.total) best = { total, opt, choice };
       }
       const slots = [];
@@ -143,7 +147,7 @@
       }
       placement.set(u, { option: best.opt, slots });
     }
-    function totalCost() { let c = runs.reduce((s, r) => s + runCost(r), 0); if (opts.dayChangeSec) for (const [u, p] of placement) c += dayPen(u, p.option); if (opts.sameDaySec) for (const [u, p] of placement) if (p.option.length === 1) c += splitCost(u, p.option[0]) / 2; return c; }
+    function totalCost() { let c = runs.reduce((s, r) => s + runCost(r), 0); if (opts.dayChangeSec) for (const [u, p] of placement) c += dayPen(u, p.option); if (opts.sameDaySec) for (const [u, p] of placement) c += splitCost(u, p.option) / 2; return c; }
     function twoOpt(r) {
       if (r.items.length < 3) return;
       const idx = [0, ...r.items.map(it => it.unit.loc)];
