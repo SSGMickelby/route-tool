@@ -41,7 +41,8 @@
 
   function solve(calls, M, opts) {
     opts = Object.assign({ minCalls: 40, maxCalls: 60, serviceSec: 360, maxShiftSec: 10 * 3600, iterations: 4000, seed: 7,
-      runsPerDay: null, satMinExempt: true, lockDays: false }, opts || {});
+      runsPerDay: null, satMinExempt: true, lockDays: false, dayChangeSec: 0 }, opts || {});
+    const dayPen = (u, opt) => opts.dayChangeSec ? opts.dayChangeSec * u.size * opt.filter(d => !u.pattern.includes(d)).length : 0;
     const rnd = mulberry32(opts.seed);
     const callById = new Map(calls.map(c => [c.id, c]));
     const units = buildUnits(calls, opts);
@@ -117,6 +118,7 @@
           if (!bd) { total = Infinity; break; }
           total += bd.delta; choice.push(bd);
         }
+        total += dayPen(u, opt);
         if (!best || total < best.total) best = { total, opt, choice };
       }
       const slots = [];
@@ -129,7 +131,7 @@
       }
       placement.set(u, { option: best.opt, slots });
     }
-    function totalCost() { return runs.reduce((s, r) => s + runCost(r), 0); }
+    function totalCost() { let c = runs.reduce((s, r) => s + runCost(r), 0); if (opts.dayChangeSec) for (const [u, p] of placement) c += dayPen(u, p.option); return c; }
     function twoOpt(r) {
       if (r.items.length < 3) return;
       const idx = [0, ...r.items.map(it => it.unit.loc)];

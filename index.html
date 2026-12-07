@@ -65,10 +65,10 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 
 <section id="build"><h2>Build routes</h2><div class="card">
 <div class="row"><label class="f">Min calls / run<input id="pMin" type="number" value="40"></label><label class="f">Max calls / run<input id="pMax" type="number" value="60"></label>
-<label class="f">Minutes per call<input id="pSvc" type="number" value="6"></label><label class="f">Max shift (hours)<input id="pShift" type="number" value="10"></label><label class="f">Runs per week (0 = auto)<input id="pRuns" type="number" value="15"></label><label class="f">Search effort<input id="pIter" type="number" value="6000"></label></div>
+<label class="f">Minutes per call<input id="pSvc" type="number" value="6"></label><label class="f">Max shift (hours)<input id="pShift" type="number" value="10"></label><label class="f">Runs per week (0 = auto)<input id="pRuns" type="number" value="15"></label><label class="f" title="A call only moves to a different day if that saves at least this many minutes of driving. 0 = no preference.">Keep-on-day (min / call)<input id="pDayCost" type="number" value="5"></label><label class="f">Search effort<input id="pIter" type="number" value="6000"></label></div>
 <p><label><input type="checkbox" id="pLock"> Keep every call on its current day (only re-order and re-group)</label><br>
 <label><input type="checkbox" id="pKeepRoutes"> Keep current routes exactly, only re-order stops</label></p>
-<p class="mut">Calls visited more than once a week keep their spacing (Mon/Thu can become Tue/Fri). Weekend, bi-weekly, monthly and on-call calls keep their day. Runs start and end at the yard, 6025 90 Ave SE.</p>
+<p class="mut"><b>Keep-on-day:</b> a call only moves to another day if that saves at least this many minutes of driving (0 = move freely, higher = fewer day changes). Calls visited more than once a week keep their spacing (Mon/Thu can become Tue/Fri). Weekend, bi-weekly, monthly and on-call calls keep their day. Runs start and end at the yard, 6025 90 Ave SE.</p>
 <button class="act" id="buildBtn">Build routes</button> <span id="buildMsg" class="mut"></span></div></section>
 
 <section id="out"><h2>Results</h2><div class="kpis" id="kpis"></div>
@@ -629,7 +629,8 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 
   function solve(calls, M, opts) {
     opts = Object.assign({ minCalls: 40, maxCalls: 60, serviceSec: 360, maxShiftSec: 10 * 3600, iterations: 4000, seed: 7,
-      runsPerDay: null, satMinExempt: true, lockDays: false }, opts || {});
+      runsPerDay: null, satMinExempt: true, lockDays: false, dayChangeSec: 0 }, opts || {});
+    const dayPen = (u, opt) => opts.dayChangeSec ? opts.dayChangeSec * u.size * opt.filter(d => !u.pattern.includes(d)).length : 0;
     const rnd = mulberry32(opts.seed);
     const callById = new Map(calls.map(c => [c.id, c]));
     const units = buildUnits(calls, opts);
@@ -705,6 +706,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
           if (!bd) { total = Infinity; break; }
           total += bd.delta; choice.push(bd);
         }
+        total += dayPen(u, opt);
         if (!best || total < best.total) best = { total, opt, choice };
       }
       const slots = [];
@@ -717,7 +719,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
       }
       placement.set(u, { option: best.opt, slots });
     }
-    function totalCost() { return runs.reduce((s, r) => s + runCost(r), 0); }
+    function totalCost() { let c = runs.reduce((s, r) => s + runCost(r), 0); if (opts.dayChangeSec) for (const [u, p] of placement) c += dayPen(u, p.option); return c; }
     function twoOpt(r) {
       if (r.items.length < 3) return;
       const idx = [0, ...r.items.map(it => it.unit.loc)];
@@ -1123,7 +1125,7 @@ $("#buildBtn").onclick = async () => {
     msg("Getting driving times for " + coords.length + " locations…");
     const MX = await matrix(coords, msg);
     const calls = STOPS.map(s => ({ id: s.id, loc: s.loc, day: DIDX[s.route_day], pattern: s.days.map(d => DIDX[d]), freq: s.freq, customer: s.customer, route: s.route }));
-    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: $("#pLock").checked, coords };
+    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: $("#pLock").checked, dayChangeSec: 60 * (+$("#pDayCost").value || 0), coords };
     // current routes as driven today
     const cur = {}; for (const s of STOPS) (cur[s.route] = cur[s.route] || []).push(s);
     const current = Object.entries(cur).map(([r, x]) => { x.sort((a, b) => a.seq - b.seq); const L = x.map(s => s.loc); return { name: r, day: DIDX[x[0].route_day], calls: x.length, dur: RouteOpt.routeCost(MX.dur, L), dist: RouteOpt.routeCost(MX.dist, L) }; });
