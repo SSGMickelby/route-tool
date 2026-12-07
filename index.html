@@ -1303,7 +1303,7 @@ function drawFreqMap(sites) {
   const col = Object.fromEntries(FREQ_CATS.map(c => [c[0], c[2]])), rk = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7 };
   sites.filter(x => FREQ_ON.has(x.cat)).sort((a, b) => rk[a.cat] - rk[b.cat]).forEach(x => {
     const s0 = x.calls[0];
-    const info = `<div style="min-width:220px"><b>${esc(s0.name)}</b><br>${esc(s0.address)}<hr style="border:0;border-top:1px solid #ccc;margin:5px 0">` + x.calls.map(s => `${esc(s.route)} seq ${s.seq} · ${esc((s.days || []).join(" "))}${s.freq !== "W" ? " · freq " + esc(s.freq) : ""}`).join("<br>") + `</div>`;
+    const info = `<div style="min-width:220px"><b>${esc(s0.name)}</b><br>${esc(s0.address)}<hr style="border:0;border-top:1px solid #ccc;margin:5px 0">` + x.calls.slice().sort((a, b) => String(a.loc_no).localeCompare(String(b.loc_no), undefined, { numeric: true }) || a.route.localeCompare(b.route) || a.seq - b.seq).map(s => `<b>Loc ${esc(s.loc_no)}</b> · ${esc(s.route)} seq ${s.seq} · ${esc((s.days || []).join(" "))}${s.freq !== "W" ? " · freq " + esc(s.freq) : ""}`).join("<br>") + `</div>`;
     L.circleMarker(x.ll, { radius: x.cat === "L" || x.cat === "1" ? 5 : 7, color: "#000", weight: 1, fillColor: col[x.cat], fillOpacity: .9 }).bindTooltip(esc(s0.name) + " — " + FREQ_CATS.find(c => c[0] === x.cat)[1]).bindPopup(info).addTo(layer);
   });
 }
@@ -1319,7 +1319,7 @@ function drawRouteMap(fit) {
     const line = L.polyline(pts, { color: c, weight: one ? 4 : 3, opacity: .85, dashArray: one ? "6 6" : null }).bindTooltip(r.name + " · " + DN[r.day]).on("click", () => selectRun(i)).addTo(layer);
     if (one) roadPath(pts).then(g => { if (g && layer.hasLayer(line)) { line.setLatLngs(g); line.setStyle({ dashArray: null }); } });
     r.stops.forEach((id, k) => { const st = STOPS[id], mv = !viewOld && st.route !== r.name, ll = R.coords[st.loc];
-      const tip = `${r.name} #${(k + 1) * 10}: ${esc(st.name)}<br>${esc(st.address)}<br>${viewOld ? "seq " + st.seq : (mv ? "<b>moved</b> from " : "was ") + esc(st.route) + " seq " + st.seq}`;
+      const tip = `${r.name} #${(k + 1) * 10}: ${esc(st.name)} · Loc ${esc(st.loc_no)}<br>${esc(st.address)}<br>${viewOld ? "seq " + st.seq : (mv ? "<b>moved</b> from " : "was ") + esc(st.route) + " seq " + st.seq}`;
       const info = `<div style="min-width:220px"><b>${esc(st.name)}</b><br>${esc(st.address)}<hr style="border:0;border-top:1px solid #ccc;margin:5px 0">`
         + `<b>${esc(r.name)}</b> · ${DN[r.day]} · stop ${k + 1}${viewOld ? "" : " (new seq " + (k + 1) * 10 + ")"}<br>`
         + (viewOld ? `Seq ${st.seq}` : (mv ? `<b style="color:#c2410c">Moved</b> from ${esc(st.route)} seq ${st.seq}` : `Was ${esc(st.route)} seq ${st.seq}`)) + `<br>`
