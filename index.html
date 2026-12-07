@@ -9,6 +9,7 @@
 :root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 :root[data-theme=dark] .leaflet-control-zoom a,:root[data-theme=dark] .leaflet-control-attribution{background:#1c2224;color:#e6eae8}
 :root[data-theme=dark] a{color:#6fd3b0}
+:root[data-theme=dark] .leaflet-popup-content-wrapper,:root[data-theme=dark] .leaflet-popup-tip,:root[data-theme=dark] .leaflet-tooltip{background:#1c2224;color:#e6eae8;border-color:#2e3638}
 input,select,textarea{background:var(--input);color:var(--ink);border:1px solid var(--line)}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--brand);color:#fff;padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -1229,7 +1230,7 @@ function drawRoutes() {
   const V = viewOld ? R.current : R.runs;
   $("#routes").innerHTML = `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button></div>`
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
-    + `<div class="row" style="margin-bottom:8px"><span class="mut">Click a route to show only it on the map. With all routes showing, lines are straight from stop to stop. Pick one route to see its actual roads. Km and hours are real road driving distances and times.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div>` + V.map((r, i) => {
+    + `<div class="row" style="margin-bottom:8px"><span class="mut">Click a route to show only it on the map. Click a stop to keep its details open (click elsewhere on the map to close). With all routes showing, lines are straight from stop to stop. Pick one route to see its actual roads. Km and hours are real road driving distances and times.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
     return `<div class="card route${selRun === i ? " selrun" : ""}" data-run="${i}" style="--c:${c}"><h3 style="cursor:pointer"><span>${esc(r.name)} · ${DN[r.day]}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
 <details><summary>Show stops</summary><table><tr><th>#</th><th>Was</th><th>Customer / Loc</th><th>Name</th><th>Address</th><th>Days</th><th>Notes</th></tr>` + r.stops.map((id, k) => { const s = STOPS[id], mv = !viewOld && s.route !== r.name;
@@ -1253,8 +1254,14 @@ function drawRouteMap(fit) {
     if (one) roadPath(pts).then(g => { if (g && layer.hasLayer(line)) { line.setLatLngs(g); line.setStyle({ dashArray: null }); } });
     r.stops.forEach((id, k) => { const st = STOPS[id], mv = !viewOld && st.route !== r.name, ll = R.coords[st.loc];
       const tip = `${r.name} #${(k + 1) * 10}: ${esc(st.name)}<br>${esc(st.address)}<br>${viewOld ? "seq " + st.seq : (mv ? "<b>moved</b> from " : "was ") + esc(st.route) + " seq " + st.seq}`;
-      if (one) L.marker(ll, { icon: L.divIcon({ className: "", html: `<div class="stopnum" style="background:${c};${mv ? "outline:2px solid #ffd400;" : ""}">${k + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).bindTooltip(tip).addTo(layer);
-      else L.circleMarker(ll, { radius: 5, color: c, fillOpacity: .9 }).bindTooltip(tip).on("click", () => selectRun(i)).addTo(layer); });
+      const info = `<div style="min-width:220px"><b>${esc(st.name)}</b><br>${esc(st.address)}<hr style="border:0;border-top:1px solid #ccc;margin:5px 0">`
+        + `<b>${esc(r.name)}</b> · ${DN[r.day]} · stop ${k + 1}${viewOld ? "" : " (new seq " + (k + 1) * 10 + ")"}<br>`
+        + (viewOld ? `Seq ${st.seq}` : (mv ? `<b style="color:#c2410c">Moved</b> from ${esc(st.route)} seq ${st.seq}` : `Was ${esc(st.route)} seq ${st.seq}`)) + `<br>`
+        + `Customer ${esc(st.customer)} · Loc ${esc(st.loc_no)}<br>Days: ${esc((st.days || []).join(" "))}${st.freq ? " · Freq " + esc(st.freq) : ""}${st.toilet_type ? "<br>Unit: " + esc(st.toilet_type) : ""}`
+        + (st.notes ? `<br><span style="font-size:12px">Notes: ${esc(st.notes)}</span>` : "") + `</div>`;
+      const mk = one ? L.marker(ll, { icon: L.divIcon({ className: "", html: `<div class="stopnum" style="background:${c};${mv ? "outline:2px solid #ffd400;" : ""}">${k + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) })
+        : L.circleMarker(ll, { radius: 5, color: c, fillOpacity: .9 });
+      mk.bindTooltip(tip).bindPopup(info, { maxWidth: 320, autoPan: true }).on("click", ev => { L.DomEvent.stopPropagation(ev); mk.closeTooltip(); }).addTo(layer); });
   });
   if (fit && bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30] });
 }
