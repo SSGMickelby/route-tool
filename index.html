@@ -986,6 +986,7 @@ drop.ondragover = e => { e.preventDefault(); drop.classList.add("hover"); }; dro
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove("hover"); loadFiles(e.dataTransfer.files); };
 $("#files").onchange = e => loadFiles(e.target.files);
 async function loadFiles(list) {
+  LEFT_OUT = [];
   const byRoute = {};
   for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
   for (const f of list) {
@@ -996,12 +997,18 @@ async function loadFiles(list) {
   showStops();
   if (window.Cloud) Cloud.saveImport(list).catch(e => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">Could not save this import: ${esc(e.message)}</p>`));
 }
-function setStops(list) { STOPS = list; RESULT = null; selRun = null; showStops(); }
+// Super Save's own shop / yard toilets are never put on runs
+const OWN_SITES = [/\b6025\s*90(TH)?\s*AVE?\b.*\bSE\b/i, /\b6429\s*86(TH)?\s*AVE?\b.*\bSE\b/i];
+const isOwnSite = s => OWN_SITES.some(re => re.test(s.address || ""));
+let LEFT_OUT = [];
+function setStops(list) { LEFT_OUT = []; STOPS = list; RESULT = null; selRun = null; showStops(); }
 function showStops() {
+  LEFT_OUT = LEFT_OUT.concat(STOPS.filter(isOwnSite)); STOPS = STOPS.filter(s => !isOwnSite(s));
   const byRoute = {}; for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
   STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
   const rs = Object.entries(byRoute).sort();
   $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" onclick="document.querySelector('[data-s=addr]').click()">Next: check addresses</button></p>`;
+  if (LEFT_OUT.length) $("#loadSum").insertAdjacentHTML("afterbegin", `<p class="mut" style="margin-top:0">Left out ${LEFT_OUT.length} Super Save shop/yard call${LEFT_OUT.length > 1 ? "s" : ""} (6025 90 Ave SE, 6429 86 Ave SE): ${LEFT_OUT.map(s => esc(s.route) + " seq " + s.seq).join(", ")}. Keep these as they are in your system.</p>`);
 }
 
 // addresses
