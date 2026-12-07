@@ -52,7 +52,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 <main><div id="left">
 <section id="load" class="on"><h2>Load route detail reports</h2>
 <div class="drop" id="drop"><p><b>Drop the trr111 .txt files here</b> (one per route, e.g. 1CNE.txt)</p><input type="file" id="files" multiple accept=".txt"></div>
-<div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div></section>
+<div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div><div class="card" id="recentUploads"><span class="mut">Saved uploads appear here after you sign in.</span></div></section>
 
 <section id="addr"><h2>Check addresses</h2>
 <p class="mut">Each address is cleaned, then placed using City of Calgary parcel data, Google Maps (if a key is saved) and OpenStreetMap. <b>Check</b> and <b>Failed</b> rows need a look: click a row. If the pin is right, click <b>✓ Accept</b>. If not, type a better address, cross streets, lat, long or plus code in the Fix box, or click the map. It moves to the next one automatically.</p>
@@ -126,10 +126,15 @@ async function loadFiles(list) {
     for (const r of new Set(st.map(s => s.route))) byRoute[r] = st.filter(s => s.route === r);
   }
   STOPS = Object.values(byRoute).flat();
+  showStops();
+  if (window.Cloud) Cloud.saveImport(list).catch(e => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">Could not save this import: ${esc(e.message)}</p>`));
+}
+function setStops(list) { STOPS = list; RESULT = null; selRun = null; showStops(); }
+function showStops() {
+  const byRoute = {}; for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
   STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
   const rs = Object.entries(byRoute).sort();
   $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" onclick="document.querySelector('[data-s=addr]').click()">Next: check addresses</button></p>`;
-  if (window.Cloud) Cloud.saveImport(list).catch(e => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">Could not save this import: ${esc(e.message)}</p>`));
 }
 
 // addresses
@@ -385,7 +390,7 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = null; }, renderAddr, drawAddr, show, saveGeo, csv, download, esc, DN };
+window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = null; }, renderAddr, drawAddr, show, saveGeo, setStops, csv, download, esc, DN };
 document.dispatchEvent(new Event("app-ready"));
 }
 </script></body></html>

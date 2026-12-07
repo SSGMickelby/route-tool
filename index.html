@@ -52,7 +52,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 <main><div id="left">
 <section id="load" class="on"><h2>Load route detail reports</h2>
 <div class="drop" id="drop"><p><b>Drop the trr111 .txt files here</b> (one per route, e.g. 1CNE.txt)</p><input type="file" id="files" multiple accept=".txt"></div>
-<div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div></section>
+<div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div><div class="card" id="recentUploads"><span class="mut">Saved uploads appear here after you sign in.</span></div></section>
 
 <section id="addr"><h2>Check addresses</h2>
 <p class="mut">Each address is cleaned, then placed using City of Calgary parcel data, Google Maps (if a key is saved) and OpenStreetMap. <b>Check</b> and <b>Failed</b> rows need a look: click a row. If the pin is right, click <b>✓ Accept</b>. If not, type a better address, cross streets, lat, long or plus code in the Fix box, or click the map. It moves to the next one automatically.</p>
@@ -817,7 +817,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
     }
     role = prof.role; $("#login").style.display = "none"; $("#signOut").style.display = "";
     $("#who").textContent = (prof.full_name || me.email) + " · " + role; $("#usersTab").style.display = role === "admin" ? "" : "none";
-    await whenApp(); await pullSites();
+    await whenApp(); await pullSites(); listImports().catch(() => {});
   }
   const whenApp = () => window.APP ? Promise.resolve() : new Promise(r => document.addEventListener("app-ready", r, { once: true }));
 
@@ -849,10 +849,36 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
     await pushSites();
     const imp = must(await sb.from("imports").insert({ label: new Date().toLocaleString(), file_names: [...files].map(f => f.name), call_count: S.length, created_by: me.id }).select("id").single());
     importId = imp.id; callIds = {};
-    const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service }));
+    const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service, postal: s.postal || null, owns: s.owns || null, freq_days: s.freq_days || null, start_date: s.start || null, file_name: s.file || null }));
     let k = 0;
     for (const part of chunk(rows, 500)) { const d = must(await sb.from("calls").insert(part).select("id")); d.forEach(x => { callIds[S[k++].id] = x.id; }); }
+    listImports().catch(() => {});
   }
+
+  // ---------- earlier uploads ----------
+  async function listImports() {
+    const box = document.getElementById("recentUploads"); if (!box) return;
+    const d = must(await sb.from("imports").select("id,label,call_count,file_names,created_at").order("id", { ascending: false }).limit(8));
+    if (!d.length) { box.innerHTML = '<span class="mut">No saved uploads yet.</span>'; return; }
+    box.innerHTML = "<b>Saved uploads</b> <span class=\"mut\">(kept 90 days; uploads used by a saved plan are kept with the plan)</span><table style=\"margin-top:6px\">" + d.map((x, i) =>
+      `<tr><td>${APP.esc(new Date(x.created_at).toLocaleString())}${i === 0 ? " <b>latest</b>" : ""}</td><td class="n">${x.call_count} calls · ${(x.file_names || []).length} files</td><td><button class="sec" data-imp="${x.id}" style="padding:3px 10px;font-size:13px">Load</button></td></tr>`).join("") + "</table>";
+    box.querySelectorAll("button[data-imp]").forEach(b => b.onclick = () => loadImport(+b.dataset.imp, b));
+  }
+  async function loadImport(id, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
+    try {
+      let from = 0; const rows = [];
+      for (;;) { const d = must(await sb.from("calls").select("*").eq("import_id", id).order("id").range(from, from + 999)); rows.push(...d); if (d.length < 1000) break; from += 1000; }
+      const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const stops = rows.map(r => ({ route: r.orig_route, seq: r.orig_seq, customer: r.customer_no || "", loc_no: r.loc_no || "", name: r.name || "", description: r.description || "", address: r.raw_address || "", postal: r.postal || "",
+        owns: r.owns || "", serial: r.serial || "", toilet_type: r.toilet_type || "", freq: r.freq || "", freq_days: r.freq_days || "", start: r.start_date || "", next_service: r.next_service || "",
+        days: r.service_days || [], notes: r.notes || "", file: r.file_name || "", route_day: r.orig_day || DAYS[parseInt(r.orig_route[0], 10) % 7], area: r.orig_route.slice(1) }));
+      APP.setStops(stops);
+      importId = id; callIds = {}; rows.forEach((r, k) => { callIds[k] = r.id; });
+    } catch (e) { alertMsg("Could not load that upload: " + e.message); }
+    if (btn) { btn.disabled = false; btn.textContent = "Load"; }
+  }
+  const alertMsg = t => { const el = document.getElementById("loadSum"); if (el) el.insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">${APP.esc(t)}</p>`); };
 
   // ---------- plans ----------
   document.addEventListener("click", async e => {
@@ -917,7 +943,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
       const { error } = await sb.from("profiles").update({ [el.dataset.f]: v }).eq("id", el.dataset.uid); if (error) { alert(error.message); loadUsers(); } });
   }
 
-  window.Cloud = { sb, geoChanged, saveImport, pushSites };
+  window.Cloud = { sb, geoChanged, saveImport, pushSites, listImports, loadImport };
 })();
 </script>
 <script>window.SEED_GEO = /*SEEDGEO*/{};</script>
@@ -961,10 +987,15 @@ async function loadFiles(list) {
     for (const r of new Set(st.map(s => s.route))) byRoute[r] = st.filter(s => s.route === r);
   }
   STOPS = Object.values(byRoute).flat();
+  showStops();
+  if (window.Cloud) Cloud.saveImport(list).catch(e => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">Could not save this import: ${esc(e.message)}</p>`));
+}
+function setStops(list) { STOPS = list; RESULT = null; selRun = null; showStops(); }
+function showStops() {
+  const byRoute = {}; for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
   STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
   const rs = Object.entries(byRoute).sort();
   $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" onclick="document.querySelector('[data-s=addr]').click()">Next: check addresses</button></p>`;
-  if (window.Cloud) Cloud.saveImport(list).catch(e => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">Could not save this import: ${esc(e.message)}</p>`));
 }
 
 // addresses
@@ -1220,7 +1251,7 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = null; }, renderAddr, drawAddr, show, saveGeo, csv, download, esc, DN };
+window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = null; }, renderAddr, drawAddr, show, saveGeo, setStops, csv, download, esc, DN };
 document.dispatchEvent(new Event("app-ready"));
 }
 </script></body></html>
