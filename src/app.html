@@ -35,7 +35,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kpi b{display:block;font-size:22px}
 .route{border-left:6px solid var(--c,#999)}.route h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.moved{background:var(--movedbg)}.route.selrun{outline:2px solid var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}.stopnum{width:22px;height:22px;border-radius:50%;color:#fff;font:600 11px/22px system-ui;text-align:center;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}.tag{font-size:11px;color:var(--mut)}
+.moved{background:var(--movedbg)}.route.selrun{outline:2px solid var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}.stopnum{width:22px;height:22px;border-radius:50%;color:#fff;font:600 11px/22px system-ui;text-align:center;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}.tag{font-size:11px;color:var(--mut)}.stopnum{position:relative}.stopnum.multi{border:2.5px double #fff}.ucount{position:absolute;top:-8px;right:-10px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#111;color:#ffd400;font:700 10px/15px system-ui;border:1px solid #ffd400}.sitedot{width:18px;height:18px;border-radius:50%;color:#fff;font:700 10px/18px system-ui;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 #prog{height:6px;background:var(--track);border-radius:3px;overflow:hidden;margin:8px 0}#prog div{height:100%;width:0;background:var(--brand);transition:width .2s}
 .filters{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.filters button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}.filters button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto}#map{height:420px}}
@@ -429,16 +429,28 @@ function drawRouteMap(fit) {
     const pts = [YARD, ...r.stops.map(id => R.coords[STOPS[id].loc]), YARD]; bounds.push(...pts);
     const line = L.polyline(pts, { color: c, weight: one ? 4 : 3, opacity: .85, dashArray: one ? "6 6" : null }).bindTooltip(r.name + " · " + DN[r.day]).on("click", () => selectRun(i)).addTo(layer);
     if (one) roadPath(pts).then(g => { if (g && layer.hasLayer(line)) { line.setLatLngs(g); line.setStyle({ dashArray: null }); } });
-    r.stops.forEach((id, k) => { const st = STOPS[id], mv = !viewOld && st.route !== r.name, ll = R.coords[st.loc];
-      const tip = `${r.name} #${(k + 1) * 10}: ${esc(st.name)} · Loc ${esc(st.loc_no)}<br>${esc(st.address)}<br>${viewOld ? "seq " + st.seq : (mv ? "<b>moved</b> from " : "was ") + esc(st.route) + " seq " + st.seq}`;
-      const info = `<div style="min-width:220px"><b>${esc(st.name)}</b><br>${esc(st.address)}<hr style="border:0;border-top:1px solid #ccc;margin:5px 0">`
-        + `<b>${esc(r.name)}</b> · ${DN[r.day]} · stop ${k + 1}${viewOld ? "" : " (new seq " + (k + 1) * 10 + ")"}<br>`
-        + (viewOld ? `Seq ${st.seq}` : (mv ? `<b style="color:#c2410c">Moved</b> from ${esc(st.route)} seq ${st.seq}` : `Was ${esc(st.route)} seq ${st.seq}`)) + `<br>`
-        + `Customer ${esc(st.customer)} · Loc ${esc(st.loc_no)}<br>Days: ${esc((st.days || []).join(" "))}${st.freq ? " · Freq " + esc(st.freq) : ""}${st.toilet_type ? "<br>Unit: " + esc(st.toilet_type) : ""}`
-        + (st.notes ? `<br><span style="font-size:12px">Notes: ${esc(st.notes)}</span>` : "") + `</div>`;
-      const mk = one ? L.marker(ll, { icon: L.divIcon({ className: "", html: `<div class="stopnum" style="background:${c};${mv ? "outline:2px solid #ffd400;" : ""}">${k + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) })
+    // one pin per site on this run; a site with several units shows a count badge, its popup lists every unit
+    const groups = new Map();
+    r.stops.forEach((id, k) => { const loc = STOPS[id].loc; if (!groups.has(loc)) groups.set(loc, []); groups.get(loc).push({ id, k }); });
+    for (const [loc, g] of groups) {
+      const st = STOPS[g[0].id], ll = R.coords[loc], n = g.length, anyMv = !viewOld && g.some(x => STOPS[x.id].route !== r.name);
+      const nums = [...new Set(g.map(x => x.k + 1))], numTxt = nums.length > 2 ? nums[0] + "–" + nums[nums.length - 1] : nums.join(",");
+      const tip = `${r.name} stop ${numTxt}: ${esc(st.name)}${n > 1 ? ` · <b>${n} units</b>` : ` · Loc ${esc(st.loc_no)}`}<br>${esc(st.address)}`;
+      const unitLine = (x, here) => { const u = STOPS[x.id], mv = !viewOld && u.route !== x.rn;
+        return `<tr${here ? "" : ' style="opacity:.75"'}><td><b>Loc ${esc(u.loc_no)}</b></td><td>${here ? "stop " + (x.k + 1) + (viewOld ? "" : " (seq " + (x.k + 1) * 10 + ")") : esc(x.rn) + " " + DN[x.day]}</td><td>${viewOld ? "seq " + u.seq : (mv ? '<b style="color:#c2410c">moved</b> from ' : "was ") + esc(u.route) + " " + u.seq}</td><td>${esc((u.days || []).join(" "))}${u.freq && u.freq !== "W" ? " · " + esc(u.freq) : ""}${u.toilet_type ? " · type " + esc(u.toilet_type) : ""}</td></tr>`; };
+      const others = []; (viewOld ? R.current : R.runs).forEach((r2, j) => { if (j === i) return; r2.stops.forEach((id2, k2) => { if (STOPS[id2].loc === loc) others.push({ id: id2, k: k2, rn: r2.name, day: r2.day }); }); });
+      const custs = [...new Set(g.map(x => STOPS[x.id].customer))].join(", ");
+      const notes = [...new Set(g.map(x => STOPS[x.id].notes).filter(Boolean))];
+      const info = `<div style="min-width:260px"><b>${esc(st.name)}</b><br>${esc(st.address)}<br><span class="tag">Customer ${esc(custs)}</span><hr style="border:0;border-top:1px solid #ccc;margin:5px 0">`
+        + `<b>${esc(r.name)}</b> · ${DN[r.day]} · <b>${n} unit${n > 1 ? "s" : ""}</b> here<table style="font-size:12px;border-collapse:collapse;margin-top:3px" cellpadding="2">${g.map(x => unitLine(Object.assign({ rn: r.name, day: r.day }, x), true)).join("")}</table>`
+        + (others.length ? `<div style="margin-top:6px"><b>Also at this site on other runs</b> (${others.length})<table style="font-size:12px;border-collapse:collapse" cellpadding="2">${others.map(x => unitLine(x, false)).join("")}</table></div>` : "")
+        + (notes.length ? `<div style="font-size:12px;margin-top:4px">Notes: ${notes.map(esc).join(" / ")}</div>` : "") + `</div>`;
+      const badge = n > 1 ? `<span class="ucount">${n}</span>` : "";
+      const mk = one ? L.marker(ll, { icon: L.divIcon({ className: "", html: `<div class="stopnum${n > 1 ? " multi" : ""}" style="background:${c};${anyMv ? "outline:2px solid #ffd400;" : ""}">${nums[0]}${badge}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) })
+        : n > 1 ? L.marker(ll, { icon: L.divIcon({ className: "", html: `<div class="sitedot" style="background:${c}">${n}</div>`, iconSize: [18, 18], iconAnchor: [9, 9] }) })
         : L.circleMarker(ll, { radius: 5, color: c, fillOpacity: .9 });
-      mk.bindTooltip(tip).bindPopup(info, { maxWidth: 320, autoPan: true }).on("click", ev => { L.DomEvent.stopPropagation(ev); mk.closeTooltip(); }).addTo(layer); });
+      mk.bindTooltip(tip).bindPopup(info, { maxWidth: 420, autoPan: true }).on("click", ev => { L.DomEvent.stopPropagation(ev); mk.closeTooltip(); }).addTo(layer);
+    }
   });
   if (fit && bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30] });
 }
