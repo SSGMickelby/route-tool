@@ -47,7 +47,7 @@
     for (const r of all) { siteIds[r.raw_address] = r.id;
       if (r.lat != null) G[r.raw_address] = Object.assign(G[r.raw_address] || {}, { lat: r.lat, lon: r.lon, conf: r.confidence, how: (G[r.raw_address] || {}).how || r.located_by, suggest: r.clean_address || (G[r.raw_address] || {}).suggest, postcode: r.postal_code || (G[r.raw_address] || {}).postcode });
       synced[r.raw_address] = key(G[r.raw_address]); }
-    try { localStorage.setItem("ssGeoV1", JSON.stringify(G)); } catch (e) {}
+    try { localStorage.setItem("ssGeoV2", JSON.stringify(G)); } catch (e) {}
     APP.renderAddr(); APP.drawAddr();
   }
   function geoChanged() { clearTimeout(syncTimer); syncTimer = setTimeout(pushSites, 1500); }
