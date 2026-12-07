@@ -177,12 +177,56 @@
       if (order) r.items = order.map(k => r.items[k - 1]);
     }
 
-    // initial: keep current days; within a day assign by sweep angle around the yard
     const ang = u => { const p = opts.coords[u.loc], y = opts.coords[0]; return Math.atan2(p[0] - y[0], (p[1] - y[1]) * 0.63); };
     const sorted = units.slice().sort((a, b) => ang(a) - ang(b));
+    if (opts.fresh && CP) freshStart(); else
+    // initial: keep current days; within a day assign by sweep angle around the yard
     for (const u of sorted) {
       const opt = u.options.find(o => o.join() === u.pattern.join()) || u.options[0];
       insertUnit(u, opt);
+    }
+    // Fresh start: ignore today's days for calls that may move. Calls that can't move go in first; the movable
+    // once-a-week calls are split into one area per run, and each area is given the day whose fixed calls it shares most.
+    function freshStart() {
+      const flex = sorted.filter(u => u.pattern.length === 1 && u.options.length > 1);
+      const flexSet = new Set(flex);
+      for (const u of sorted) if (!flexSet.has(u) && u.options.length === 1) insertUnit(u, u.options[0]);
+      for (const u of sorted) if (!flexSet.has(u) && u.options.length > 1) insertUnit(u); // 2x/3x a week: best allowed pattern
+      if (opts.freshMode === "greedy") { for (const u of flex) insertUnit(u); return; }
+      if (opts.freshMode === "anchor") { // each movable call joins the day of the fixed calls around it, within each day's room
+        const fixed = units.filter(u => !flexSet.has(u)), room = {};
+        for (const r of runs) room[r.day] = (room[r.day] || 0) + (opts.minCalls + opts.maxCalls) / 2;
+        for (const f of fixed) for (const d of placement.get(f).option) room[d] -= f.size;
+        const vote = u => { const v = {}; for (const f of fixed) { const dd = dkm(CP[u.loc], CP[f.loc]); if (dd > 8) continue; for (const d of placement.get(f).option) v[d] = (v[d] || 0) + f.size / (0.3 + dd); } return v; };
+        const order = flex.map(u => ({ u, v: vote(u), j: rnd() })).sort((a, b) => Math.max(0, ...Object.values(b.v)) - Math.max(0, ...Object.values(a.v)) || a.j - b.j);
+        for (const { u, v } of order) { const ds = u.options.map(o => o[0]).filter(d => (room[d] || 0) >= u.size).sort((a, b) => (v[b] || 0) - (v[a] || 0));
+          if (ds.length && v[ds[0]]) { insertUnit(u, [ds[0]]); room[ds[0]] -= u.size; } else { insertUnit(u); room[placement.get(u).option[0]] -= u.size; } }
+        return; }
+      const slots = []; // one entry per run that movable calls may use
+      const allowed = new Set(flex.flatMap(u => u.options.map(o => o[0])));
+      for (const r of runs) if (allowed.has(r.day)) slots.push(r.day);
+      const k = slots.length; if (!k || !flex.length) { flex.forEach(u => insertUnit(u)); return; }
+      const P = u => CP[u.loc];
+      // k-means++ seeding, then a few rounds of size-capped k-means
+      const cen = [P(flex[Math.floor(rnd() * flex.length)]).slice()];
+      while (cen.length < k) { const d2 = flex.map(u => Math.min(...cen.map(c => dkm(P(u), c))) ** 2), tot = d2.reduce((a, b) => a + b, 0);
+        let x = rnd() * tot, i = 0; while (i < flex.length - 1 && (x -= d2[i]) > 0) i++; cen.push(P(flex[i]).slice()); }
+      const totCalls = flex.reduce((s, u) => s + u.size, 0), cap = Math.ceil(totCalls / k * 1.25);
+      let zone = new Map();
+      for (let round = 0; round < 12; round++) {
+        zone = new Map(); const load = new Array(k).fill(0);
+        const order = flex.map(u => { const ds = cen.map((c, z) => [dkm(P(u), c), z]).sort((a, b) => a[0] - b[0]); return { u, ds, regret: ds[1] ? ds[1][0] - ds[0][0] : 0 }; }).sort((a, b) => b.regret - a.regret);
+        for (const o of order) { const z = (o.ds.find(([, z]) => load[z] + o.u.size <= cap) || o.ds[0])[1]; zone.set(o.u, z); load[z] += o.u.size; }
+        for (let z = 0; z < k; z++) { const m = flex.filter(u => zone.get(u) === z); if (m.length) cen[z] = [m.reduce((s, u) => s + P(u)[0], 0) / m.length, m.reduce((s, u) => s + P(u)[1], 0) / m.length]; }
+      }
+      // affinity of each area to each day: fixed calls of that day lying close to the area's calls
+      const fixedByDay = {}; for (const u of units) if (!flexSet.has(u)) for (const d of placement.get(u).option) (fixedByDay[d] = fixedByDay[d] || []).push(u);
+      const aff = (z, d) => { let a = 0; const m = flex.filter(u => zone.get(u) === z); for (const f of fixedByDay[d] || []) for (const u of m) if (dkm(P(u), P(f)) < Math.max(2, 0.15 * dkm(CP[0], P(u)))) a += f.size; return a; };
+      const pairs = []; for (let z = 0; z < k; z++) for (const d of new Set(slots)) pairs.push([aff(z, d) + rnd() * 0.5, z, d]);
+      pairs.sort((a, b) => b[0] - a[0]);
+      const left = {}; slots.forEach(d => { left[d] = (left[d] || 0) + 1; }); const zDay = {};
+      for (const [, z, d] of pairs) if (zDay[z] == null && left[d] > 0) { zDay[z] = d; left[d]--; }
+      for (const u of flex) { const d = zDay[zone.get(u)]; insertUnit(u, u.options.some(o => o[0] === d) ? [d] : undefined); }
     }
     runs.forEach(twoOpt);
     if (opts.balance) setBalT();
@@ -228,6 +272,7 @@
     }
     restore(bestSnap);
     runs.forEach(twoOpt);
+    api.lastScore = totalCost();
     return runs.map(r => {
       const dr = drive(r);
       return { day: r.day, calls: calls_(r), driveSec: dr, stops: r.items.flatMap(it => it.unit.visits[it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)]] || []),
