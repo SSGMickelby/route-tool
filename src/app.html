@@ -525,7 +525,7 @@ function drawRouteMap(fit) {
       const nums = [...new Set(g.map(x => x.k + 1))], numTxt = nums.length > 2 ? nums[0] + "–" + nums[nums.length - 1] : nums.join(",");
       const tip = `${r.name} stop ${numTxt}: ${esc(st.name)}${n > 1 ? ` · <b>${n} units</b>` : ` · Loc ${esc(st.loc_no)}`}<br>${esc(st.address)}`;
       const unitLine = (x, here) => { const u = STOPS[x.id], mv = !viewOld && u.route !== x.rn;
-        return `<tr${here ? "" : ' style="opacity:.75"'}><td><b>Loc ${esc(u.loc_no)}</b></td><td>${here ? "stop " + (x.k + 1) + (viewOld ? "" : " (seq " + (x.k + 1) * 10 + ")") : esc(x.rn) + " " + DN[x.day]}</td><td>${viewOld ? "seq " + u.seq : (mv ? '<b style="color:#c2410c">moved</b> from ' : "was ") + esc(u.route) + " " + u.seq}</td><td>${esc((u.days || []).join(" "))}${u.freq && u.freq !== "W" ? " · " + esc(u.freq) : ""}${u.toilet_type ? " · type " + esc(u.toilet_type) : ""}</td></tr>`; };
+        return `<tr${here ? "" : ' style="opacity:.75"'}><td><b>Loc ${esc(u.loc_no)}</b></td><td>${here ? "stop " + (x.k + 1) + (viewOld ? "" : " (seq " + (x.k + 1) * 10 + ")") : esc(x.rn) + " " + DN[x.day]}</td><td>${viewOld ? "seq " + u.seq : (mv ? '<b style="color:#c2410c">moved</b> from ' : "was ") + esc(u.route) + " " + u.seq}</td><td>${esc((u.days || []).join(" "))}${u.freq && u.freq !== "W" ? " · " + esc(u.freq) : ""}</td></tr>`; };
       const others = []; (viewOld ? R.current : R.runs).forEach((r2, j) => { if (j === i) return; r2.stops.forEach((id2, k2) => { if (STOPS[id2].loc === loc) others.push({ id: id2, k: k2, rn: r2.name, day: r2.day }); }); });
       const custs = [...new Set(g.map(x => STOPS[x.id].customer))].join(", ");
       const notes = [...new Set(g.map(x => STOPS[x.id].notes).filter(Boolean))];
