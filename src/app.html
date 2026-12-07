@@ -93,7 +93,8 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 {
 const $ = s => document.querySelector(s), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const DN = RouteCore.DAY_NAMES, DIDX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-const COLORS = ["#e6194b","#3cb44b","#4363d8","#f58231","#911eb4","#008080","#f032e6","#9a6324","#800000","#808000","#000075","#469990","#e6a700","#2f4f4f","#dc143c","#00a2ff","#7b68ee","#556b2f","#ff1493","#8b4513"];
+// route colours: hues jump by the golden angle so neighbouring routes (same day) are never alike; lightness alternates too; all readable on dark and light maps
+const COLORS = Array.from({ length: 40 }, (_, i) => `hsl(${Math.round((i * 137.508 + 5) % 360)}, ${[90, 75, 85][i % 3]}%, ${[52, 64, 44][i % 3]}%)`);
 function themeLbl(){ $("#themeBtn").textContent = document.documentElement.dataset.theme === "dark" ? "☀︎ Light" : "☾ Dark"; }
 $("#themeBtn").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; localStorage.setItem("ssTheme", t); themeLbl(); }; themeLbl();
 let STOPS = [], GEO = {}, RESULT = null, selAddr = null, addrFilter = "review";
