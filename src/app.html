@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#f3f6fa;--ink:#1b2430;--mut:#5b6675;--line:#dde3ea;--brand:#0068b3;--brand2:#004a80;--accent:#1a7efb;--red:#ce343c;--good:#1f8a4c;--approx:#c27c0e;--check:#ce343c;--fail:#a31d24;--card:#fff;--th:#eef2f7;--hover:#e9f2fd;--sel:#dcebfd;--movedbg:#fff6e0;--track:#e3e8ef;--input:#fff;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06)}
 :root[data-theme=dark]{--bg:#0e1621;--ink:#e7edf4;--mut:#93a1b3;--line:#253246;--brand:#0068b3;--brand2:#00365e;--accent:#4da3ff;--card:#152131;--th:#1b2a3d;--hover:#18304d;--sel:#1b3a5e;--movedbg:#3b2f14;--track:#22324a;--input:#0f1a27;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);color-scheme:dark}
-:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) url(#hwyYellow) saturate(1.3)}
 :root[data-theme=dark] .leaflet-control-zoom a,:root[data-theme=dark] .leaflet-control-attribution{background:#152131;color:#e7edf4}
 :root[data-theme=dark] a{color:#6db6ff}
 :root[data-theme=dark] .leaflet-popup-content-wrapper,:root[data-theme=dark] .leaflet-popup-tip,:root[data-theme=dark] .leaflet-tooltip{background:#152131;color:#e7edf4;border-color:#253246}
@@ -49,6 +49,7 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
 #left::-webkit-scrollbar{width:10px}#left::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
 .route{border-radius:12px}.chip{border-radius:999px}
 </style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hwyYellow" color-interpolation-filters="sRGB"><!-- dark map: turns the pink highways yellow --><feColorMatrix type="matrix" values="1 0 0 0 0  0.75 0.25 0 0 0  0 0 0.8 0 0  0 0 0 1 0"/></filter></svg>
 <div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:5000;display:flex;align-items:center;justify-content:center">
 <div class="card" style="width:340px"><h2>Super Save Route Builder</h2>
 <label class="f">Email<input id="lgEmail" type="email" style="width:100%"></label><br>
