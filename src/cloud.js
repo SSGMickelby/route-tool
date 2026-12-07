@@ -69,7 +69,7 @@
     importId = imp.id; callIds = {};
     const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service, postal: s.postal || null, owns: s.owns || null, freq_days: s.freq_days || null, start_date: s.start || null, file_name: s.file || null }));
     let k = 0;
-    for (const part of chunk(rows, 500)) { const d = must(await sb.from("calls").insert(part).select("id")); d.forEach(x => { callIds[S[k++].id] = x.id; }); }
+    for (const part of chunk(rows, 500)) { const d = must(await sb.from("calls").insert(part).select("id")); d.forEach(x => { S[k]._callId = x.id; callIds[S[k++].id] = x.id; }); }
     listImports().catch(() => {});
   }
 
@@ -81,6 +81,7 @@
     box.innerHTML = "<b>Saved uploads</b> <span class=\"mut\">(kept 90 days; uploads used by a saved plan are kept with the plan)</span><table style=\"margin-top:6px\">" + d.map((x, i) =>
       `<tr><td>${APP.esc(new Date(x.created_at).toLocaleString())}${i === 0 ? " <b>latest</b>" : ""}</td><td class="n">${x.call_count} calls · ${(x.file_names || []).length} files</td><td><button class="sec" data-imp="${x.id}" style="padding:3px 10px;font-size:13px">Load</button></td></tr>`).join("") + "</table>";
     box.querySelectorAll("button[data-imp]").forEach(b => b.onclick = () => loadImport(+b.dataset.imp, b));
+    return d;
   }
   async function loadImport(id, btn) {
     if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
@@ -91,8 +92,9 @@
       const stops = rows.map(r => ({ route: r.orig_route, seq: r.orig_seq, customer: r.customer_no || "", loc_no: r.loc_no || "", name: r.name || "", description: r.description || "", address: r.raw_address || "", postal: r.postal || "",
         owns: r.owns || "", serial: r.serial || "", toilet_type: r.toilet_type || "", freq: r.freq || "", freq_days: r.freq_days || "", start: r.start_date || "", next_service: r.next_service || "",
         days: r.service_days || [], notes: r.notes || "", file: r.file_name || "", route_day: r.orig_day || DAYS[parseInt(r.orig_route[0], 10) % 7], area: r.orig_route.slice(1) }));
-      APP.setStops(stops);
-      importId = id; callIds = {}; rows.forEach((r, k) => { callIds[k] = r.id; });
+      rows.forEach((r, k) => { stops[k]._callId = r.id; });
+      APP.setStops(stops); // drops the yard toilets and renumbers, so map ids from the stops themselves
+      importId = id; callIds = {}; APP.STOPS.forEach(s => { callIds[s.id] = s._callId; });
     } catch (e) { alertMsg("Could not load that upload: " + e.message); }
     if (btn) { btn.disabled = false; btn.textContent = "Load"; }
   }
@@ -129,7 +131,7 @@
     const h = s => s ? (s / 3600).toFixed(1) : "";
     $("#plansTbl").innerHTML = `<tr><th>Plan</th><th>Saved</th><th>Runs</th><th>Calls</th><th>Drive h/wk</th><th>Km/wk</th><th></th></tr>` + d.map(p => { const t = p.totals || {};
       return `<tr><td>${esc(p.name)} ${p.is_active ? '<span class="chip Good">active</span>' : ""}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td class="n">${t.runs ?? ""}</td><td class="n">${t.calls ?? ""}</td><td class="n">${h(t.drive_sec)}</td><td class="n">${t.dist_m ? Math.round(t.dist_m / 1000) : ""}</td>
-      <td><button class="sec" data-act="csv" data-id="${p.id}">Routes CSV</button> <button class="sec" data-act="moved" data-id="${p.id}">Moved calls CSV</button> ${p.is_active ? "" : `<button class="sec" data-act="activate" data-id="${p.id}">Make active</button>`} ${role === "admin" ? `<button class="sec" data-act="del" data-id="${p.id}">Delete</button>` : ""}</td></tr>`; }).join("");
+      <td><button data-act="open" data-id="${p.id}">Open on map</button> <button class="sec" data-act="csv" data-id="${p.id}">Routes CSV</button> <button class="sec" data-act="moved" data-id="${p.id}">Moved calls CSV</button> ${p.is_active ? "" : `<button class="sec" data-act="activate" data-id="${p.id}">Make active</button>`} ${role === "admin" ? `<button class="sec" data-act="del" data-id="${p.id}">Delete</button>` : ""}</td></tr>`; }).join("");
   }
   async function planRows(planId) {
     const runs = must(await sb.from("runs").select("id,code,day").eq("plan_id", planId));
@@ -143,11 +145,31 @@
   async function planAction(act, id) {
     if (act === "activate") { must(await sb.from("plans").update({ is_active: false }).eq("is_active", true)); must(await sb.from("plans").update({ is_active: true }).eq("id", id)); return loadPlans(); }
     if (act === "del") { if (!confirm("Delete this saved plan? This can't be undone.")) return; must(await sb.from("plans").delete().eq("id", id)); return loadPlans(); }
+    if (act === "open") return openPlan(id);
     const rows = await planRows(id), DN = APP.DN;
     if (act === "csv") APP.download("plan_routes.csv", APP.csv([["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address", "Service days (old)", "Freq", "Notes"],
       ...rows.map(r => [r.run.code, r.seq, DN[r.run.day % 7], r.c.orig_route, r.c.orig_seq, r.c.orig_route !== r.run.code ? "YES" : "", r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, (r.c.service_days || []).join(" "), r.c.freq, r.c.notes])]));
     if (act === "moved") APP.download("plan_moved_calls.csv", APP.csv([["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day"],
       ...rows.filter(r => r.c.orig_route !== r.run.code).sort((a, b) => a.c.orig_route.localeCompare(b.c.orig_route) || a.c.orig_seq - b.c.orig_seq).map(r => [r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, r.c.orig_route, r.c.orig_seq, r.run.code, r.seq, DN[r.run.day % 7]])]));
+  }
+
+  async function openPlan(id) {
+    const btn = document.querySelector(`button[data-act="open"][data-id="${id}"]`); if (btn) { btn.disabled = true; btn.textContent = "Opening…"; }
+    try {
+      const plan = must(await sb.from("plans").select("id,name,import_id,settings,totals").eq("id", id).single());
+      if (importId !== plan.import_id || !APP.STOPS.length || !APP.STOPS.every(s => s._callId)) await loadImport(plan.import_id);
+      if (importId !== plan.import_id) throw new Error("couldn't load the upload this plan was built from");
+      const runs = must(await sb.from("runs").select("id,code,day,drive_sec,dist_m").eq("plan_id", id));
+      const stops = [];
+      for (const part of chunk(runs.map(r => r.id), 50)) { let from = 0; for (;;) { const d = must(await sb.from("run_stops").select("run_id,seq,call_id").in("run_id", part).order("run_id").order("seq").range(from, from + 999)); stops.push(...d); if (d.length < 1000) break; from += 1000; } }
+      const byRun = {}; stops.forEach(x => (byRun[x.run_id] = byRun[x.run_id] || []).push(x));
+      const saved = { name: plan.name, P: plan.settings, totals: plan.totals,
+        runs: runs.map(r => ({ name: r.code, day: r.day, dur: r.drive_sec, dist: r.dist_m, callIds: (byRun[r.id] || []).sort((a, b) => a.seq - b.seq).map(x => x.call_id) }))
+          .sort((a, b) => (a.day % 7) - (b.day % 7) || a.name.localeCompare(b.name)) };
+      const missing = APP.openSavedPlan(saved);
+      if (missing) alert(missing + " calls in this plan could not be matched to the upload.");
+    } catch (e) { alert("Could not open the plan: " + e.message); }
+    if (btn) { btn.disabled = false; btn.textContent = "Open on map"; }
   }
 
   // ---------- users (admin) ----------

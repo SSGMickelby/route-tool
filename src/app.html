@@ -348,6 +348,25 @@ async function matrix(coords, msg) {
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const d = RouteCore.hav(coords[a], coords[b]) * 1.35; dist[a][b] = d; dur[a][b] = d / 11; }
   return { dur, dist, approx: true };
 }
+// reopen a saved plan in Results. saved = { runs:[{name, day, callIds:[...]}], P, totals }; stops must already be loaded (with _callId)
+function openSavedPlan(saved) {
+  const byCall = new Map(STOPS.map(s => [s._callId, s.id]));
+  const locKey = s => { const g = GEO[s.address]; return g && g.lat != null ? g.lat.toFixed(5) + "," + g.lon.toFixed(5) : "nogeo:" + s.address; };
+  const idx = { yard: 0 }, coords = [YARD];
+  for (const s of STOPS) { const k = locKey(s); if (!(k in idx)) { idx[k] = coords.length; const g = GEO[s.address]; coords.push(g && g.lat != null ? [g.lat, g.lon] : YARD); } s.loc = idx[k]; }
+  let missing = 0;
+  const runs = saved.runs.map(r => { const stops = r.callIds.map(c => byCall.get(c)).filter(x => { if (x == null) missing++; return x != null; });
+    return { name: r.name, day: r.day % 7, stops, calls: stops.length, dur: r.dur, dist: r.dist }; });
+  // current routes: estimate per route (straight line x1.35), scaled so the week matches the totals saved with the plan
+  const est = L => { let d = 0, p = 0; for (const l of [...L, 0]) { d += RouteCore.hav(coords[p], coords[l]) * 1.35; p = l; } return d; };
+  const cur = {}; for (const s of STOPS) (cur[s.route] = cur[s.route] || []).push(s);
+  const current = Object.entries(cur).map(([r, x]) => { x.sort((a, b) => a.seq - b.seq); const d = est(x.map(s => s.loc)); return { name: r, day: DIDX[x[0].route_day], stops: x.map(s => s.id), calls: x.length, dist: d, dur: d / 11 }; });
+  const tc = (saved.totals || {}).current || {}, sd = current.reduce((a, r) => a + r.dist, 0) || 1, st = current.reduce((a, r) => a + r.dur, 0) || 1;
+  current.forEach(r => { if (tc.dist_m) r.dist *= tc.dist_m / sd; if (tc.drive_sec) r.dur *= tc.drive_sec / st; });
+  RESULT = { runs, current, P: Object.assign({ serviceSec: 360 }, saved.P || {}), coords, approx: !!(saved.totals || {}).approx_times, planName: saved.name };
+  selRun = new Set(); viewOld = false; viewFreq = false; show("out");
+  return missing;
+}
 function nameRuns(runs, coords) {
   // Re-use the old route code that shares the most calls with each new run, so the moved list stays short.
   const C0 = [51.045, -114.063], taken = new Set();
@@ -373,7 +392,7 @@ function drawRoutes() {
   if (viewFreq) { drawFreqPanel("#routes", true); return; }
   drawRouteMap(false);
   const V = viewOld ? R.current : R.runs;
-  $("#routes").innerHTML = `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button><button id="vFreq">Visits per week</button></div>`
+  $("#routes").innerHTML = (R.planName ? `<p style="margin:0 0 8px"><b>Saved plan: ${esc(R.planName)}</b> <span class="mut">(reopened; Current routes times are estimated per route, week totals as saved)</span></p>` : "") + `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button><button id="vFreq">Visits per week</button></div>`
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
     + `<div class="row" style="margin-bottom:8px"><span class="mut">Click routes to show them on the map (click again to hide). Click a stop to keep its details open (click elsewhere on the map to close). With all routes showing, lines are straight from stop to stop. Pick one route to see its actual roads. Km and hours are real road driving distances and times.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div><div class="filters" style="margin-top:0">Show a day: ${[...new Set(V.map(r => r.day))].sort().map(d => `<button data-day="${d}">${DN[d]}</button>`).join("")}</div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
@@ -480,7 +499,7 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, csv, download, esc, DN };
+window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, openSavedPlan, csv, download, esc, DN };
 document.dispatchEvent(new Event("app-ready"));
 }
 </script></body></html>

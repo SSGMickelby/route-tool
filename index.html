@@ -887,7 +887,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
     importId = imp.id; callIds = {};
     const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service, postal: s.postal || null, owns: s.owns || null, freq_days: s.freq_days || null, start_date: s.start || null, file_name: s.file || null }));
     let k = 0;
-    for (const part of chunk(rows, 500)) { const d = must(await sb.from("calls").insert(part).select("id")); d.forEach(x => { callIds[S[k++].id] = x.id; }); }
+    for (const part of chunk(rows, 500)) { const d = must(await sb.from("calls").insert(part).select("id")); d.forEach(x => { S[k]._callId = x.id; callIds[S[k++].id] = x.id; }); }
     listImports().catch(() => {});
   }
 
@@ -899,6 +899,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
     box.innerHTML = "<b>Saved uploads</b> <span class=\"mut\">(kept 90 days; uploads used by a saved plan are kept with the plan)</span><table style=\"margin-top:6px\">" + d.map((x, i) =>
       `<tr><td>${APP.esc(new Date(x.created_at).toLocaleString())}${i === 0 ? " <b>latest</b>" : ""}</td><td class="n">${x.call_count} calls · ${(x.file_names || []).length} files</td><td><button class="sec" data-imp="${x.id}" style="padding:3px 10px;font-size:13px">Load</button></td></tr>`).join("") + "</table>";
     box.querySelectorAll("button[data-imp]").forEach(b => b.onclick = () => loadImport(+b.dataset.imp, b));
+    return d;
   }
   async function loadImport(id, btn) {
     if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
@@ -909,8 +910,9 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
       const stops = rows.map(r => ({ route: r.orig_route, seq: r.orig_seq, customer: r.customer_no || "", loc_no: r.loc_no || "", name: r.name || "", description: r.description || "", address: r.raw_address || "", postal: r.postal || "",
         owns: r.owns || "", serial: r.serial || "", toilet_type: r.toilet_type || "", freq: r.freq || "", freq_days: r.freq_days || "", start: r.start_date || "", next_service: r.next_service || "",
         days: r.service_days || [], notes: r.notes || "", file: r.file_name || "", route_day: r.orig_day || DAYS[parseInt(r.orig_route[0], 10) % 7], area: r.orig_route.slice(1) }));
-      APP.setStops(stops);
-      importId = id; callIds = {}; rows.forEach((r, k) => { callIds[k] = r.id; });
+      rows.forEach((r, k) => { stops[k]._callId = r.id; });
+      APP.setStops(stops); // drops the yard toilets and renumbers, so map ids from the stops themselves
+      importId = id; callIds = {}; APP.STOPS.forEach(s => { callIds[s.id] = s._callId; });
     } catch (e) { alertMsg("Could not load that upload: " + e.message); }
     if (btn) { btn.disabled = false; btn.textContent = "Load"; }
   }
@@ -947,7 +949,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
     const h = s => s ? (s / 3600).toFixed(1) : "";
     $("#plansTbl").innerHTML = `<tr><th>Plan</th><th>Saved</th><th>Runs</th><th>Calls</th><th>Drive h/wk</th><th>Km/wk</th><th></th></tr>` + d.map(p => { const t = p.totals || {};
       return `<tr><td>${esc(p.name)} ${p.is_active ? '<span class="chip Good">active</span>' : ""}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td class="n">${t.runs ?? ""}</td><td class="n">${t.calls ?? ""}</td><td class="n">${h(t.drive_sec)}</td><td class="n">${t.dist_m ? Math.round(t.dist_m / 1000) : ""}</td>
-      <td><button class="sec" data-act="csv" data-id="${p.id}">Routes CSV</button> <button class="sec" data-act="moved" data-id="${p.id}">Moved calls CSV</button> ${p.is_active ? "" : `<button class="sec" data-act="activate" data-id="${p.id}">Make active</button>`} ${role === "admin" ? `<button class="sec" data-act="del" data-id="${p.id}">Delete</button>` : ""}</td></tr>`; }).join("");
+      <td><button data-act="open" data-id="${p.id}">Open on map</button> <button class="sec" data-act="csv" data-id="${p.id}">Routes CSV</button> <button class="sec" data-act="moved" data-id="${p.id}">Moved calls CSV</button> ${p.is_active ? "" : `<button class="sec" data-act="activate" data-id="${p.id}">Make active</button>`} ${role === "admin" ? `<button class="sec" data-act="del" data-id="${p.id}">Delete</button>` : ""}</td></tr>`; }).join("");
   }
   async function planRows(planId) {
     const runs = must(await sb.from("runs").select("id,code,day").eq("plan_id", planId));
@@ -961,11 +963,31 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
   async function planAction(act, id) {
     if (act === "activate") { must(await sb.from("plans").update({ is_active: false }).eq("is_active", true)); must(await sb.from("plans").update({ is_active: true }).eq("id", id)); return loadPlans(); }
     if (act === "del") { if (!confirm("Delete this saved plan? This can't be undone.")) return; must(await sb.from("plans").delete().eq("id", id)); return loadPlans(); }
+    if (act === "open") return openPlan(id);
     const rows = await planRows(id), DN = APP.DN;
     if (act === "csv") APP.download("plan_routes.csv", APP.csv([["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address", "Service days (old)", "Freq", "Notes"],
       ...rows.map(r => [r.run.code, r.seq, DN[r.run.day % 7], r.c.orig_route, r.c.orig_seq, r.c.orig_route !== r.run.code ? "YES" : "", r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, (r.c.service_days || []).join(" "), r.c.freq, r.c.notes])]));
     if (act === "moved") APP.download("plan_moved_calls.csv", APP.csv([["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day"],
       ...rows.filter(r => r.c.orig_route !== r.run.code).sort((a, b) => a.c.orig_route.localeCompare(b.c.orig_route) || a.c.orig_seq - b.c.orig_seq).map(r => [r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, r.c.orig_route, r.c.orig_seq, r.run.code, r.seq, DN[r.run.day % 7]])]));
+  }
+
+  async function openPlan(id) {
+    const btn = document.querySelector(`button[data-act="open"][data-id="${id}"]`); if (btn) { btn.disabled = true; btn.textContent = "Opening…"; }
+    try {
+      const plan = must(await sb.from("plans").select("id,name,import_id,settings,totals").eq("id", id).single());
+      if (importId !== plan.import_id || !APP.STOPS.length || !APP.STOPS.every(s => s._callId)) await loadImport(plan.import_id);
+      if (importId !== plan.import_id) throw new Error("couldn't load the upload this plan was built from");
+      const runs = must(await sb.from("runs").select("id,code,day,drive_sec,dist_m").eq("plan_id", id));
+      const stops = [];
+      for (const part of chunk(runs.map(r => r.id), 50)) { let from = 0; for (;;) { const d = must(await sb.from("run_stops").select("run_id,seq,call_id").in("run_id", part).order("run_id").order("seq").range(from, from + 999)); stops.push(...d); if (d.length < 1000) break; from += 1000; } }
+      const byRun = {}; stops.forEach(x => (byRun[x.run_id] = byRun[x.run_id] || []).push(x));
+      const saved = { name: plan.name, P: plan.settings, totals: plan.totals,
+        runs: runs.map(r => ({ name: r.code, day: r.day, dur: r.drive_sec, dist: r.dist_m, callIds: (byRun[r.id] || []).sort((a, b) => a.seq - b.seq).map(x => x.call_id) }))
+          .sort((a, b) => (a.day % 7) - (b.day % 7) || a.name.localeCompare(b.name)) };
+      const missing = APP.openSavedPlan(saved);
+      if (missing) alert(missing + " calls in this plan could not be matched to the upload.");
+    } catch (e) { alert("Could not open the plan: " + e.message); }
+    if (btn) { btn.disabled = false; btn.textContent = "Open on map"; }
   }
 
   // ---------- users (admin) ----------
@@ -1242,6 +1264,25 @@ async function matrix(coords, msg) {
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const d = RouteCore.hav(coords[a], coords[b]) * 1.35; dist[a][b] = d; dur[a][b] = d / 11; }
   return { dur, dist, approx: true };
 }
+// reopen a saved plan in Results. saved = { runs:[{name, day, callIds:[...]}], P, totals }; stops must already be loaded (with _callId)
+function openSavedPlan(saved) {
+  const byCall = new Map(STOPS.map(s => [s._callId, s.id]));
+  const locKey = s => { const g = GEO[s.address]; return g && g.lat != null ? g.lat.toFixed(5) + "," + g.lon.toFixed(5) : "nogeo:" + s.address; };
+  const idx = { yard: 0 }, coords = [YARD];
+  for (const s of STOPS) { const k = locKey(s); if (!(k in idx)) { idx[k] = coords.length; const g = GEO[s.address]; coords.push(g && g.lat != null ? [g.lat, g.lon] : YARD); } s.loc = idx[k]; }
+  let missing = 0;
+  const runs = saved.runs.map(r => { const stops = r.callIds.map(c => byCall.get(c)).filter(x => { if (x == null) missing++; return x != null; });
+    return { name: r.name, day: r.day % 7, stops, calls: stops.length, dur: r.dur, dist: r.dist }; });
+  // current routes: estimate per route (straight line x1.35), scaled so the week matches the totals saved with the plan
+  const est = L => { let d = 0, p = 0; for (const l of [...L, 0]) { d += RouteCore.hav(coords[p], coords[l]) * 1.35; p = l; } return d; };
+  const cur = {}; for (const s of STOPS) (cur[s.route] = cur[s.route] || []).push(s);
+  const current = Object.entries(cur).map(([r, x]) => { x.sort((a, b) => a.seq - b.seq); const d = est(x.map(s => s.loc)); return { name: r, day: DIDX[x[0].route_day], stops: x.map(s => s.id), calls: x.length, dist: d, dur: d / 11 }; });
+  const tc = (saved.totals || {}).current || {}, sd = current.reduce((a, r) => a + r.dist, 0) || 1, st = current.reduce((a, r) => a + r.dur, 0) || 1;
+  current.forEach(r => { if (tc.dist_m) r.dist *= tc.dist_m / sd; if (tc.drive_sec) r.dur *= tc.drive_sec / st; });
+  RESULT = { runs, current, P: Object.assign({ serviceSec: 360 }, saved.P || {}), coords, approx: !!(saved.totals || {}).approx_times, planName: saved.name };
+  selRun = new Set(); viewOld = false; viewFreq = false; show("out");
+  return missing;
+}
 function nameRuns(runs, coords) {
   // Re-use the old route code that shares the most calls with each new run, so the moved list stays short.
   const C0 = [51.045, -114.063], taken = new Set();
@@ -1267,7 +1308,7 @@ function drawRoutes() {
   if (viewFreq) { drawFreqPanel("#routes", true); return; }
   drawRouteMap(false);
   const V = viewOld ? R.current : R.runs;
-  $("#routes").innerHTML = `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button><button id="vFreq">Visits per week</button></div>`
+  $("#routes").innerHTML = (R.planName ? `<p style="margin:0 0 8px"><b>Saved plan: ${esc(R.planName)}</b> <span class="mut">(reopened; Current routes times are estimated per route, week totals as saved)</span></p>` : "") + `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button><button id="vFreq">Visits per week</button></div>`
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
     + `<div class="row" style="margin-bottom:8px"><span class="mut">Click routes to show them on the map (click again to hide). Click a stop to keep its details open (click elsewhere on the map to close). With all routes showing, lines are straight from stop to stop. Pick one route to see its actual roads. Km and hours are real road driving distances and times.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div><div class="filters" style="margin-top:0">Show a day: ${[...new Set(V.map(r => r.day))].sort().map(d => `<button data-day="${d}">${DN[d]}</button>`).join("")}</div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
@@ -1374,7 +1415,7 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, csv, download, esc, DN };
+window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, openSavedPlan, csv, download, esc, DN };
 document.dispatchEvent(new Event("app-ready"));
 }
 </script></body></html>
