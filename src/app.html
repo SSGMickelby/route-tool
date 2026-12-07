@@ -7,6 +7,7 @@
 <style>
 :root{--bg:#f3f6fa;--ink:#1b2430;--mut:#5b6675;--line:#dde3ea;--brand:#0068b3;--brand2:#004a80;--accent:#1a7efb;--red:#ce343c;--good:#1f8a4c;--approx:#c27c0e;--check:#ce343c;--fail:#a31d24;--card:#fff;--th:#eef2f7;--hover:#e9f2fd;--sel:#dcebfd;--movedbg:#fff6e0;--track:#e3e8ef;--input:#fff;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06)}
 :root[data-theme=dark]{--bg:#0e1621;--ink:#e7edf4;--mut:#93a1b3;--line:#253246;--brand:#0068b3;--brand2:#00365e;--accent:#4da3ff;--card:#152131;--th:#1b2a3d;--hover:#18304d;--sel:#1b3a5e;--movedbg:#3b2f14;--track:#22324a;--input:#0f1a27;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);color-scheme:dark}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 :root[data-theme=dark] .leaflet-control-zoom a,:root[data-theme=dark] .leaflet-control-attribution{background:#152131;color:#e7edf4}
 :root[data-theme=dark] a{color:#6db6ff}
 :root[data-theme=dark] .leaflet-popup-content-wrapper,:root[data-theme=dark] .leaflet-popup-tip,:root[data-theme=dark] .leaflet-tooltip{background:#152131;color:#e7edf4;border-color:#253246}
@@ -145,7 +146,7 @@ const DN = RouteCore.DAY_NAMES, DIDX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4,
 // route colours: hues jump by the golden angle so neighbouring routes (same day) are never alike; lightness alternates too; all readable on dark and light maps
 const COLORS = Array.from({ length: 40 }, (_, i) => `hsl(${Math.round((i * 137.508 + 5) % 360)}, ${[90, 75, 85][i % 3]}%, ${[52, 64, 44][i % 3]}%)`);
 function themeLbl(){ $("#themeBtn").textContent = document.documentElement.dataset.theme === "dark" ? "☀︎ Light" : "☾ Dark"; }
-$("#themeBtn").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; localStorage.setItem("ssTheme", t); themeLbl(); if (window.__tiles) window.__tiles.redraw(); }; themeLbl();
+$("#themeBtn").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; localStorage.setItem("ssTheme", t); themeLbl(); }; themeLbl();
 let STOPS = [], GEO = {}, RESULT = null, selAddr = null, addrFilter = "review";
 try { GEO = JSON.parse(localStorage.getItem("ssGeoV1") || "{}"); } catch (e) {}
 for (const [k, v] of Object.entries(window.SEED_GEO || {})) if (!GEO[k]) GEO[k] = v;
@@ -155,27 +156,7 @@ const saveGeo = () => { try { localStorage.setItem("ssGeoV1", JSON.stringify(GEO
 const SS_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAABj1BMVEUAaLP////uOkMAZrLn7/fuOULylZlLW5P8/f7rOkTtOULtOkMAZ7IAaLL+/v4HZ7DbPkvoO0UtYKC7RVtnVoUOZq4ZZKnQQFH+/Pw/XZeVTG7FQlYgY6YDaLKEUHbiPEjWPk5dWIn+/f2MTnPqOkTuOkLzhYmyRmD++PgTZazuPUUJa7UEaLPvTFPxfID2qqzwXWP5zc7uSVDkPEf85+esSGN2U33ycneeSmqmSWb4vb8lYqTKQVRCi8X4+v2dweDwV15HXJT1mJs1X52oyOP98/MheLsObbZWWY31+Pz74OE6XprvUln86+z98PDP4PD1oqT72to4hcH7/P7uREwBZ7O0z+fp8fjxZGrxa3Dl7vbuP0f3s7XuQUn61NX0jpGSutzF2uz89fVPWpB7UntupdIne70Wcbjv9PnwYmgadLn//v/3tLX++fn86uocdbn5xMb5xMX60tPW5PEXZaq91erznaExgL+FstlVlspjns7tOEHzjJBNkcfDQ1dvVIFinc55q9VupNHd6fTtPEWQEH0SAAACrklEQVRo3u2YZ1cTURRFcx+OSpLJhDRDhIAIJqKCiAKCgIgFe8FCUWzYewMr1h9uVDAh72TMutz7wbVyfsDZa3Ims9d7gYBu5pX7b7fr9sd661X7t28yqgAvF9IFZB2jCthS6FcEuOMNRhWQajWqAC9udAEZRxeQWO7XAjS2G1VAU9SoArylkC5goNivAuhzjCbAHas3mgB3qMWoApIHjCqgeZ+jC8iW9UsDJoJGE+DGeo0qoOB4VUA4Z/1AxukSBGx17AfYfUvY8WXZs3ej2MAnG+z+Hz0kBkhF7f5gN4kBvHjI7t8WkQNkwABTeRIDJED/rtMkBmi0fx8zO0dSALcJDfyYxADJzXa/cz0iB9hvD+BMp0kM0AcGPnWGxAAbwMDXzpMYINYCBh4kMUASKCB4iMQAluN/DdyflgNkwcAHj5AYYAIMfPEESQHcGFBA6AWJAV63goHPkRjAiyPHt8kBoOPzJAZIQMeTGAA5vrOHxACpqP2GfugmMUDpMa/oeJIDDIAvxFQeAQ6z+j8jxz9F/WePcfrHwBeicw71XznK6R9CCriK+ieHJY55v/tXHL8qj76FOacA4HgznUYPMMrpD8z7Or40N3ewrnI7fB1fkpmHvKtcoIBB1H/8Au+YF/J3/N9E3nMGaM6BH6i/DQFuhKUUsNrxK3mzk3XM+7fjl/P9Hqd/HCig4zkceHENV7n+jv8z8LtLUse8LjjwW9bAGXiOR/2XWQNX6fhCXnEU4Bavcv0dT3T/7hqvckvO8egTPfnJLT+hVJOlCud4+wX6ag3sVBX7AR48gY63X1DDSwXHAwXw+mdfVu14Vj92/MiwKwQIfkQD0x34D17PyAJ2fB18xUkqlRwv1T/zLKAKGKnoeJn+yJewLsDH8esk4qeAOomwFFZLLbX8P/kJeYhU2+4oCmcAAAAASUVORK5CYII="; // Super Save logo (from supersave.ca)
 const yardMarker = () => L.marker(YARD, { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="yardpin"><img src="${SS_LOGO}" alt="Super Save yard"></div>`, iconSize: [36, 36], iconAnchor: [18, 18] }) }).bindTooltip("<b>Super Save yard</b><br>6025 90 Ave SE · start and end of every run");
 const map = L.map("map").setView([51.04, -114.06], 10);
-// map tiles: in dark mode each tile is recoloured pixel by pixel (works the same in Safari, Chrome, Edge):
-// light/dark flipped, colours kept, pink highways turned yellow
-const isDark = () => document.documentElement.dataset.theme === "dark";
-function darkTile(ctx, w, h) {
-  const d = ctx.getImageData(0, 0, w, h), p = d.data;
-  for (let i = 0; i < p.length; i += 4) {
-    let r = 255 - p[i], g = 255 - p[i + 1], b = 255 - p[i + 2];                     // invert
-    let r2 = -0.574 * r + 1.43 * g + 0.144 * b, g2 = 0.426 * r + 0.43 * g + 0.144 * b, b2 = 0.426 * r + 1.43 * g - 0.856 * b; // hue +180
-    const k = v => ((Math.max(0, Math.min(255, v)) * 0.9 / 255 - 0.5) * 0.9 + 0.5) * 255; // brightness .9, contrast .9
-    r2 = k(r2); g2 = k(g2); b2 = k(b2);
-    let r3 = r2, g3 = 0.75 * r2 + 0.25 * g2, b3 = 0.8 * b2;                        // pink -> yellow
-    const L = 0.213 * r3 + 0.715 * g3 + 0.072 * b3;                                 // a little more colour
-    p[i] = L + (r3 - L) * 1.6; p[i + 1] = L + (g3 - L) * 1.6; p[i + 2] = L + (b3 - L) * 1.6;
-  }
-  ctx.putImageData(d, 0, 0);
-}
-const Tiles = L.TileLayer.extend({ createTile(coords, done) {
-  const c = document.createElement("canvas"), img = new Image(); c.width = c.height = 256; img.crossOrigin = "anonymous";
-  img.onload = () => { const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, 256, 256); if (isDark()) { try { darkTile(ctx, 256, 256); } catch (e) {} } done(null, c); };
-  img.onerror = e => done(e, c); img.src = this.getTileUrl(coords); return c; } });
-const tiles = new Tiles("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map); window.__tiles = tiles;
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
 let layer = L.layerGroup().addTo(map);
 const YARD = [50.9705, -113.96];
 map.on("click", e => {
