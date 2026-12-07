@@ -41,7 +41,7 @@
 
   function solve(calls, M, opts) {
     opts = Object.assign({ minCalls: 40, maxCalls: 60, serviceSec: 360, maxShiftSec: 10 * 3600, iterations: 4000, seed: 7,
-      runsPerDay: null, satMinExempt: true, lockDays: false, dayChangeSec: 0, compact: 0 }, opts || {});
+      runsPerDay: null, satMinExempt: true, lockDays: false, dayChangeSec: 0, compact: 0, sameDaySec: 0, sameDayKm: 1.5 }, opts || {});
     const dayPen = (u, opt) => opts.dayChangeSec ? opts.dayChangeSec * u.size * opt.filter(d => !u.pattern.includes(d)).length : 0;
     const rnd = mulberry32(opts.seed);
     const callById = new Map(calls.map(c => [c.id, c]));
@@ -108,6 +108,12 @@
       return best;
     }
     const placement = new Map(); // unit -> {option, slots:[{run,item}]}
+    // neighbourhood day consistency: one-day calls near each other should share a day
+    const near = new Map();
+    if (opts.sameDaySec && opts.coords) { const one = units.filter(u => u.pattern.length === 1);
+      for (const a of one) near.set(a, one.filter(b => b !== a && b.loc !== a.loc && dkm(opts.coords[a.loc], opts.coords[b.loc]) < opts.sameDayKm)); }
+    const dayOfU = u => { const p = placement.get(u); return p ? p.option[0] : null; };
+    function splitCost(u, d) { const nb = near.get(u); if (!nb) return 0; let c = 0; for (const b of nb) { const db = dayOfU(b); if (db != null && db !== d) c++; } return c * opts.sameDaySec; }
     function removeUnit(u) {
       const pl = placement.get(u); if (!pl) return;
       for (const s of pl.slots) { const i = s.run.items.indexOf(s.item); if (i >= 0) s.run.items.splice(i, 1); }
@@ -124,7 +130,7 @@
           if (!bd) { total = Infinity; break; }
           total += bd.delta; choice.push(bd);
         }
-        total += dayPen(u, opt);
+        total += dayPen(u, opt); if (opts.sameDaySec && opt.length === 1) total += splitCost(u, opt[0]);
         if (!best || total < best.total) best = { total, opt, choice };
       }
       const slots = [];
@@ -137,7 +143,7 @@
       }
       placement.set(u, { option: best.opt, slots });
     }
-    function totalCost() { let c = runs.reduce((s, r) => s + runCost(r), 0); if (opts.dayChangeSec) for (const [u, p] of placement) c += dayPen(u, p.option); return c; }
+    function totalCost() { let c = runs.reduce((s, r) => s + runCost(r), 0); if (opts.dayChangeSec) for (const [u, p] of placement) c += dayPen(u, p.option); if (opts.sameDaySec) for (const [u, p] of placement) if (p.option.length === 1) c += splitCost(u, p.option[0]) / 2; return c; }
     function twoOpt(r) {
       if (r.items.length < 3) return;
       const idx = [0, ...r.items.map(it => it.unit.loc)];
@@ -161,6 +167,7 @@
     function snapshot() { return { runs: runs.map(r => r.items.slice()), place: new Map([...placement].map(([u, p]) => [u, { option: p.option, slots: p.slots.slice() }])) }; }
     function restore(s) { runs.forEach((r, i) => { r.items = s.runs[i].slice(); }); placement.clear(); for (const [u, p] of s.place) placement.set(u, { option: p.option, slots: p.slots.slice() }); }
 
+    const flexUnits = units.filter(u => u.pattern.length === 1 && u.options.length > 1);
     // LNS
     let T = 600;
     for (let it = 0; it < opts.iterations; it++) {
@@ -175,8 +182,18 @@
         const start = Math.floor(rnd() * Math.max(1, r.items.length));
         removed = [...new Set(r.items.slice(start, start + k).map(i => i.unit))];
       }
+      if (flexUnits.length && rnd() < 0.3) { // group move: shift a whole neighbourhood of one-day calls to the same day
+        const sd = flexUnits[Math.floor(rnd() * flexUnits.length)];
+        const g = flexUnits.slice().sort((a, b) => M[sd.loc][a.loc] - M[sd.loc][b.loc]).slice(0, 3 + Math.floor(rnd() * 18));
+        const days = [...new Set(g.flatMap(u => u.options.map(o => o[0])))];
+        const td = days[Math.floor(rnd() * days.length)];
+        g.forEach(removeUnit);
+        g.sort(() => rnd() - 0.5).forEach(u => insertUnit(u, u.options.some(o => o[0] === td) ? [td] : undefined));
+        removed = g;
+      } else {
       removed.forEach(removeUnit);
       removed.sort(() => rnd() - 0.5).forEach(u => insertUnit(u));
+      }
       const touched = new Set(); removed.forEach(u => placement.get(u).slots.forEach(s => touched.add(s.run)));
       if (it % 25 === 0) runs.forEach(twoOpt); else touched.forEach(twoOpt);
       const c = totalCost();
