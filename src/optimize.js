@@ -41,7 +41,7 @@
 
   function solve(calls, M, opts) {
     opts = Object.assign({ minCalls: 40, maxCalls: 60, serviceSec: 360, maxShiftSec: 10 * 3600, iterations: 4000, seed: 7,
-      runsPerDay: null, satMinExempt: true, lockDays: false, dayChangeSec: 0 }, opts || {});
+      runsPerDay: null, satMinExempt: true, lockDays: false, dayChangeSec: 0, compact: 0 }, opts || {});
     const dayPen = (u, opt) => opts.dayChangeSec ? opts.dayChangeSec * u.size * opt.filter(d => !u.pattern.includes(d)).length : 0;
     const rnd = mulberry32(opts.seed);
     const callById = new Map(calls.map(c => [c.id, c]));
@@ -84,7 +84,12 @@
       if (shift > opts.maxShiftSec) p += (shift - opts.maxShiftSec) * 3;
       return p;
     }
-    function runCost(r) { const n = calls_(r), dr = drive(r); return dr + penalty(r, n, dr); }
+    // area tightness: seconds of "cost" for each call's straight-line distance from its run's centre
+    const CP = opts.coords, kmS = 1000 / 11; // ~40 km/h
+    function centre(r) { let a = 0, b = 0, n = 0; for (const it of r.items) { const p = CP[it.unit.loc]; a += p[0] * it.n; b += p[1] * it.n; n += it.n; } return n ? [a / n, b / n] : null; }
+    function dkm(p, c) { const dy = (p[0] - c[0]) * 111.2, dx = (p[1] - c[1]) * 111.2 * Math.cos(c[0] * Math.PI / 180); return Math.sqrt(dx * dx + dy * dy); }
+    function spreadCost(r) { if (!opts.compact || !CP) return 0; const c = centre(r); if (!c) return 0; let s = 0; for (const it of r.items) s += it.n * dkm(CP[it.unit.loc], c); return opts.compact * s * kmS; }
+    function runCost(r) { const n = calls_(r), dr = drive(r); return dr + penalty(r, n, dr) + spreadCost(r); }
     // best insertion of a unit-visit into a run
     function bestInsert(r, unit, n) {
       const locs = r.items.map(it => it.unit.loc);
@@ -99,6 +104,7 @@
       const oldCost = base + penalty(r, nC - n, base);
       const newDrive = base + best.delta;
       best.delta = newDrive + penalty(r, nC, newDrive) - oldCost;
+      if (opts.compact && CP) { const c = centre(r); if (c) best.delta += opts.compact * n * dkm(CP[unit.loc], c) * kmS; }
       return best;
     }
     const placement = new Map(); // unit -> {option, slots:[{run,item}]}
