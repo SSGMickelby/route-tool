@@ -3,42 +3,51 @@
 <title>Super Save Route Builder</title>
 <script>document.documentElement.dataset.theme=localStorage.getItem("ssTheme")||"dark";</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f7f4;--ink:#1d2321;--mut:#5d6762;--line:#d9ddd8;--brand:#0f6e56;--accent:#0f6e56;--good:#1f8a4c;--approx:#b7791f;--check:#c2410c;--fail:#b91c1c;--card:#fff;--th:#eef1ed;--hover:#eef7f3;--sel:#e7f3ee;--movedbg:#fff7e6;--track:#e5e7e3;--input:#fff}
-:root[data-theme=dark]{--bg:#14181a;--ink:#e6eae8;--mut:#9aa6a1;--line:#2e3638;--brand:#145c49;--accent:#4fc39b;--card:#1c2224;--th:#232b2d;--hover:#1f2d29;--sel:#1f3a32;--movedbg:#3a3018;--track:#2a3133;--input:#12171a;color-scheme:dark}
+:root{--bg:#f3f6fa;--ink:#1b2430;--mut:#5b6675;--line:#dde3ea;--brand:#0068b3;--brand2:#004a80;--accent:#1a7efb;--red:#ce343c;--good:#1f8a4c;--approx:#c27c0e;--check:#ce343c;--fail:#a31d24;--card:#fff;--th:#eef2f7;--hover:#e9f2fd;--sel:#dcebfd;--movedbg:#fff6e0;--track:#e3e8ef;--input:#fff;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06)}
+:root[data-theme=dark]{--bg:#0e1621;--ink:#e7edf4;--mut:#93a1b3;--line:#253246;--brand:#0068b3;--brand2:#00365e;--accent:#4da3ff;--card:#152131;--th:#1b2a3d;--hover:#18304d;--sel:#1b3a5e;--movedbg:#3b2f14;--track:#22324a;--input:#0f1a27;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);color-scheme:dark}
 :root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
-:root[data-theme=dark] .leaflet-control-zoom a,:root[data-theme=dark] .leaflet-control-attribution{background:#1c2224;color:#e6eae8}
-:root[data-theme=dark] a{color:#6fd3b0}
-:root[data-theme=dark] .leaflet-popup-content-wrapper,:root[data-theme=dark] .leaflet-popup-tip,:root[data-theme=dark] .leaflet-tooltip{background:#1c2224;color:#e6eae8;border-color:#2e3638}
+:root[data-theme=dark] .leaflet-control-zoom a,:root[data-theme=dark] .leaflet-control-attribution{background:#152131;color:#e7edf4}
+:root[data-theme=dark] a{color:#6db6ff}
+:root[data-theme=dark] .leaflet-popup-content-wrapper,:root[data-theme=dark] .leaflet-popup-tip,:root[data-theme=dark] .leaflet-tooltip{background:#152131;color:#e7edf4;border-color:#253246}
 input,select,textarea{background:var(--input);color:var(--ink);border:1px solid var(--line)}
-*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{background:var(--brand);color:#fff;padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-header h1{font-size:20px;margin:0;font-weight:700}header .steps{display:flex;gap:6px;flex-wrap:wrap}
-header button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
-header button.on{background:#fff;color:var(--brand)}
-main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:calc(100vh - 58px)}
-#left{overflow:auto;padding:16px 20px}#map{height:100%}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(100deg,var(--brand2),var(--brand) 60%,#0a7fd4);color:#fff;padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:4px solid var(--red);box-shadow:0 2px 10px rgba(0,40,80,.25)}
+header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}header h1 small{display:block;font-size:11px;font-weight:600;opacity:.8;letter-spacing:1.5px;text-transform:uppercase}header .steps{display:flex;gap:4px;flex-wrap:wrap;background:rgba(0,0,0,.18);padding:4px;border-radius:12px}
+header button{background:transparent;color:#fff;border:0;border-radius:9px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}header button:hover{background:rgba(255,255,255,.14)}#themeBtn,#signOut{border:1px solid rgba(255,255,255,.35)}
+header button.on{background:#fff;color:var(--brand2);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:calc(100vh - 66px)}
+#left{overflow:auto;padding:20px 22px}#map{height:100%}
 section{display:none}section.on{display:block}
-h2{font-size:18px;margin:4px 0 10px}p.mut,.mut{color:var(--mut)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 12px}
-button.act{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
-button.sec{background:var(--card);color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+h2{font-size:22px;font-weight:800;margin:2px 0 6px;color:var(--ink)}h2::after{content:"";display:block;width:42px;height:4px;border-radius:2px;background:var(--red);margin-top:6px}.lead{margin:0 0 14px}p.mut,.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px;box-shadow:var(--shadow)}
+button.act{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(26,126,251,.35);transition:transform .1s,filter .15s}button.act:hover{filter:brightness(1.08)}button.act:active{transform:translateY(1px)}button.act.big{font-size:17px;padding:13px 30px;background:var(--red);box-shadow:0 3px 12px rgba(206,52,60,.4)}
+button.sec{background:var(--card);color:var(--accent);border:1.5px solid var(--accent);border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;transition:background .15s}button.sec:hover{background:var(--hover)}
 button:disabled{opacity:.5;cursor:default}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
 th{position:sticky;top:0;background:var(--th);font-weight:600}td.n{text-align:right;white-space:nowrap}
 .chip{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:#fff}
 .Good{background:var(--good)}.Approx{background:var(--approx)}.Check{background:var(--check)}.Failed{background:var(--fail)}.Manual{background:#2563eb}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut)}
-label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:110px;color:var(--ink)}
-.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;background:var(--card)}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}label.f,div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+label.f input,label.f select{font:inherit;font-weight:500;padding:8px 10px;border:1.5px solid var(--line);border-radius:9px;width:110px;color:var(--ink)}label.f select{width:auto;min-width:200px}label.f input.wide{width:100%}label.f input:focus,label.f select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}.unit{display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}.unit input{width:80px!important}
+.drop{border:2.5px dashed color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:16px;padding:30px;text-align:center;background:var(--card)}
 .drop.hover{border-color:var(--accent);background:var(--hover)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kpi b{display:block;font-size:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);border-top:4px solid var(--accent)}.kpi b{display:block;font-size:19px;font-weight:800;color:var(--ink);white-space:nowrap}.kpi:nth-child(2){border-top-color:var(--red)}.kpi:nth-child(3){border-top-color:var(--brand)}
 .route{border-left:6px solid var(--c,#999)}.route h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .moved{background:var(--movedbg)}.route.selrun{outline:2px solid var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}.stopnum{width:22px;height:22px;border-radius:50%;color:#fff;font:600 11px/22px system-ui;text-align:center;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}.tag{font-size:11px;color:var(--mut)}.stopnum{position:relative}.stopnum.multi{border:2.5px double #fff}.ucount{position:absolute;top:-8px;right:-10px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#111;color:#ffd400;font:700 10px/15px system-ui;border:1px solid #ffd400}.sitedot{width:18px;height:18px;border-radius:50%;color:#fff;font:700 10px/18px system-ui;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 #prog{height:6px;background:var(--track);border-radius:3px;overflow:hidden;margin:8px 0}#prog div{height:100%;width:0;background:var(--brand);transition:width .2s}
 .filters{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.filters button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}.filters button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto}#map{height:420px}}
+.grp h3{margin:0 0 12px;font-size:16px;font-weight:800;color:var(--ink)}
+.dayboxes{display:flex;gap:6px}.daybox{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--mut)}.daybox input{width:48px;text-align:center;font:inherit;font-size:16px;font-weight:700;padding:7px 4px;border:1.5px solid var(--line);border-radius:9px;color:var(--ink)}
+.checks{display:flex;flex-direction:column;gap:8px;margin-top:12px}.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px}.chk:hover{background:var(--hover)}.chk input{margin-top:3px;width:17px;height:17px;accent-color:var(--accent);flex:none}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:15px;cursor:pointer;transition:all .15s}.seg button small{font-weight:500;font-size:12px;color:var(--mut)}.seg button:hover{border-color:var(--accent)}.seg button.on{border-color:var(--accent);background:var(--sel);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{content:"▸ ";color:var(--accent)}details.grp[open] summary::before{content:"▾ "}
+.buildbar{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(transparent,var(--bg) 35%);display:flex;align-items:center;gap:12px}
+#left::-webkit-scrollbar{width:10px}#left::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
+.route{border-radius:12px}.chip{border-radius:999px}
 </style></head><body>
 <div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:5000;display:flex;align-items:center;justify-content:center">
 <div class="card" style="width:340px"><h2>Super Save Route Builder</h2>
@@ -48,11 +57,11 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 <p class="mut" style="font-size:13px">Accounts are by invitation only. Ask the admin for an invite.</p>
 <p class="mut" style="font-size:13px"><a href="#" id="lgReset">Forgot password?</a></p>
 <p id="lgMsg" class="mut" style="font-size:13px"></p></div></div>
-<header><h1>Super Save Route Builder</h1>
-<div class="steps"><button data-s="load" class="on">1 Load routes</button><button data-s="addr">2 Check addresses</button><button data-s="build">3 Build routes</button><button data-s="out">4 Results</button><button data-s="plans">Saved plans</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="themeBtn" title="Switch light / dark">☀︎ Light</button><button id="signOut" style="display:none">Sign out</button></header>
+<header><h1><small>Super Save</small>Route Builder</h1>
+<div class="steps"><button data-s="load" class="on">① Upload</button><button data-s="addr">② Addresses</button><button data-s="build">③ Build</button><button data-s="out">④ Results</button><button data-s="plans">Saved plans</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="themeBtn" title="Switch light / dark">☀︎ Light</button><button id="signOut" style="display:none">Sign out</button></header>
 <main><div id="left">
-<section id="load" class="on"><h2>Load route detail reports</h2>
-<div class="drop" id="drop"><p><b>Drop the trr111 .txt files here</b> (one per route, e.g. 1CNE.txt)</p><input type="file" id="files" multiple accept=".txt"></div>
+<section id="load" class="on"><h2>Upload your routes</h2><p class="mut lead">Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.</p>
+<div class="drop" id="drop"><div style="font-size:34px">📂</div><p><b>Drop route files here</b><br><span class="mut">one .txt per route, e.g. 1CNE.txt</span></p><input type="file" id="files" multiple accept=".txt"></div>
 <div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div><div class="card" id="recentUploads"><span class="mut">Saved uploads appear here after you sign in.</span></div></section>
 
 <section id="addr"><h2>Check addresses</h2>
@@ -64,19 +73,57 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 <div class="row" style="margin-top:6px"><input id="fixIn" placeholder="Address, cross streets, lat, long, or plus code" style="width:360px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px"> <button class="act" id="fixGo">Find &amp; set</button></div><div class="row" style="margin-top:8px"><button class="act" id="fixOk" style="background:#2563eb">✓ Accept pin as is</button> <button class="sec" id="fixNext">Skip ›</button> <span id="fixMsg" class="mut"></span></div><div class="tag" id="fixNow" style="margin-top:6px"></div></div>
 <div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div></section>
 
-<section id="build"><h2>Build routes</h2><div class="card">
-<div class="row"><label class="f">Min calls / run<input id="pMin" type="number" value="40"></label><label class="f">Max calls / run<input id="pMax" type="number" value="60"></label>
-<label class="f">Minutes per call<input id="pSvc" type="number" value="8"></label><label class="f">Max shift (hours)<input id="pShift" type="number" value="10"></label><label class="f">Runs per week (0 = auto)<input id="pRuns" type="number" value="15"></label><label class="f" title="A call only moves to a different day if that saves at least this many minutes of driving. 0 = no preference.">Keep-on-day (min / call)<input id="pDayCost" type="number" value="0"></label><label class="f" title="How strongly each run is kept to one tight area. 0 = only cut driving; 0.3 = recommended; 1 = very tight areas.">Area tightness (0-1)<input id="pCompact" type="number" step="0.1" min="0" max="2" value="0.3"></label><label class="f" title="Cost for each pair of one-day calls within 1.5 km of each other that end up on different days. Higher = neighbourhoods serviced on the same day. 0 = off.">Same-day neighbours (min)<input id="pSameDay" type="number" value="5"></label><label class="f" title="Trucks for Mon, Tue, Wed, Thu, Fri, Sat, separated by commas. Leave empty to let the app decide from Runs per week.">Runs per day (Mon-Sat)<input id="pRunsDay" value="3,2,3,2,3,1" style="width:110px"></label><label class="f" title="Saturday run needs at least this many calls; once-a-week calls can be moved onto Saturday to fill it. Empty = Saturday keeps only its own calls.">Saturday min calls<input id="pSatMin" type="number" value="30"></label><label class="f" title="Evens out day lengths (driving + time at stops) across weekday runs. 0 = only cut driving; 1 = recommended (runs within about an hour of each other, ~4% more driving); 2 = very even.">Balance runs (0-2)<input id="pBalance" type="number" step="0.1" min="0" max="2" value="1"></label><label class="f">Search effort<input id="pIter" type="number" value="6000"></label></div>
-<p><label><input type="checkbox" id="pLock"> Keep every call on its current day (only re-order and re-group)</label><br>
-<label>Major accounts: never change their days (comma-separated customer names) <input id="pKeepCust" style="width:100%" value="Ward and Burke, City of Calgary, Town of Cochrane"></label><br>
-<label><input type="checkbox" id="pOtherFreq" checked> Bi-weekly, every-X-weeks, monthly and on-call calls can move to any weekday (major accounts above still keep their days)</label><br>
-<label><input type="checkbox" id="pTwoX" checked> 2x-a-week calls go on Mon/Thu or Tue/Fri (Mon/Fri customers get moved to one of these; Tue/Thu customers stay Tue/Thu)</label><br>
-<label><input type="checkbox" id="pKeepRoutes"> Keep current routes exactly, only re-order stops</label></p>
-<p class="mut"><b>Same-day neighbours:</b> pulls calls within about 1.5 km of each other onto the same day, so each neighbourhood gets one service day (5 recommended, 0 = off). <b>Area tightness:</b> keeps each run to one compact area instead of long spokes across the city (0.3 recommended). <b>Keep-on-day:</b> a call only moves to another day if that saves at least this many minutes of driving (0 = move freely, higher = fewer day changes). Calls visited more than once a week keep their spacing (Mon/Thu can become Tue/Fri). Weekend, bi-weekly, monthly and on-call calls keep their day. Runs start and end at the yard, 6025 90 Ave SE.</p>
-<button class="act" id="buildBtn">Build routes</button> <span id="buildMsg" class="mut"></span></div></section>
+<section id="build"><h2>Build routes</h2>
+<p class="mut lead">Pick how you want the week to look, then press <b>Build routes</b>. Hover any setting for a short explanation.</p>
+
+<div class="card grp"><h3>🚚 Trucks and days</h3>
+<div class="row">
+<div class="f"><span>Trucks each day</span><div class="dayboxes" id="dayBoxes"></div><input type="hidden" id="pRunsDay" value="3,2,3,2,3,1"></div>
+<label class="f" title="The Saturday truck gets at least this many calls. Once-a-week calls can be moved onto Saturday to fill it. Leave empty to keep Saturday to its own calls.">Saturday: at least<span class="unit"><input id="pSatMin" type="number" value="30"> calls</span></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label class="f" title="Fewest calls a weekday truck should have.">Calls per truck: at least<span class="unit"><input id="pMin" type="number" value="40"></span></label>
+<label class="f" title="Most calls a truck can have.">at most<span class="unit"><input id="pMax" type="number" value="60"></span></label>
+<label class="f" title="Average time at each stop, used to work out how long each day is.">Time at each stop<span class="unit"><input id="pSvc" type="number" value="8"> min</span></label>
+<label class="f" title="Longest day a driver should work, including driving and stops.">Longest day<span class="unit"><input id="pShift" type="number" value="10"> hours</span></label>
+</div></div>
+
+<div class="card grp"><h3>🎯 What matters most</h3>
+<div class="row">
+<label class="f" title="How evenly the work is spread between trucks. Even days cost a little more driving.">Even out the trucks
+<select id="pBalance"><option value="0">Don't care, least driving</option><option value="0.5">A little</option><option value="1" selected>Yes, recommended</option><option value="2">As even as possible</option></select></label>
+<label class="f" title="Keeps each truck in one part of the city instead of zig-zagging across it.">Keep each truck in one area
+<select id="pCompact"><option value="0">No</option><option value="0.3" selected>Somewhat, recommended</option><option value="1">Strongly</option><option value="2">Very strongly</option></select></label>
+<label class="f" title="Calls close to each other get serviced on the same day, so a neighbourhood is done in one trip.">Neighbours on the same day
+<select id="pSameDay"><option value="0">Don't care</option><option value="5" selected>Yes, recommended</option><option value="10">Strongly</option></select></label>
+<label class="f" title="Whether calls should stay on the day they are on now. Set to 'Move freely' for the most efficient routes.">Moving calls to a new day
+<select id="pDayCost"><option value="0" selected>Move freely</option><option value="5">Only if it helps a bit</option><option value="15">Only if it helps a lot</option></select></label>
+</div></div>
+
+<div class="card grp"><h3>📋 Customer rules</h3>
+<label class="f" title="Customers who asked for specific days. Separate names with commas.">Major accounts that always keep their days<input id="pKeepCust" class="wide" value="Ward and Burke, City of Calgary, Town of Cochrane"></label>
+<div class="checks">
+<label class="chk"><input type="checkbox" id="pTwoX" checked><span><b>Twice-a-week calls go Mon + Thu or Tue + Fri.</b> Mon + Fri customers get moved to one of these, and Tue + Thu customers stay as they are.</span></label>
+<label class="chk"><input type="checkbox" id="pOtherFreq" checked><span><b>Bi-weekly, monthly and on-call calls can move to any weekday.</b> This doesn't apply to major accounts.</span></label>
+</div></div>
+
+<div class="card grp"><h3>⚡ How hard to work on it</h3>
+<div class="seg" id="iterSeg"><button data-it="6000" class="on">Quick<small>about 1 minute</small></button><button data-it="15000">Thorough<small>about 3 minutes</small></button><button data-it="30000">Maximum<small>about 6 minutes, best result</small></button></div>
+<input type="hidden" id="pIter" value="6000"></div>
+
+<details class="card grp"><summary><b>More options</b></summary>
+<div class="checks" style="margin-top:8px">
+<label class="chk"><input type="checkbox" id="pLock"><span><b>Keep every call on its current day.</b> The app only re-orders and re-groups calls within each day.</span></label>
+<label class="chk"><input type="checkbox" id="pKeepRoutes"><span><b>Keep today's routes exactly.</b> The app only finds a better stop order for each one.</span></label>
+</div>
+<label class="f" style="margin-top:8px" title="Only used if 'Trucks each day' is left empty.">Total trucks per week (0 = let the app decide)<span class="unit"><input id="pRuns" type="number" value="15"></span></label>
+<p class="mut" style="font-size:13px">Trucks start and end at the yard, 6025 90 Ave SE. Calls more than once a week keep their spacing. Out-of-town groups, like Bragg Creek, go out together on one truck.</p>
+</details>
+
+<div class="buildbar"><button class="act big" id="buildBtn">Build routes</button> <span id="buildMsg" class="mut"></span></div></section>
 
 <section id="out"><h2>Results</h2><div class="kpis" id="kpis"></div>
-<div class="row" style="margin-bottom:10px"><button class="sec" id="csvAll">Download new routes (CSV)</button><button class="sec" id="csvMoved">Download moved calls (CSV)</button><button class="sec" id="csvAddr">Download address list (CSV)</button></div>
+<div class="row" style="margin-bottom:10px"><button class="sec" id="csvAll">⬇ New routes</button><button class="sec" id="csvMoved">⬇ Moved calls</button><button class="sec" id="csvAddr">⬇ Address list</button></div>
 <div class="card" id="savePlanCard"><div class="row"><input id="planName" placeholder="Plan name, e.g. Jan 2027 rebuild" style="font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;width:280px"> <label><input type="checkbox" id="planActive"> make this the active plan</label> <button class="act" id="savePlan">Save plan</button> <span id="planMsg" class="mut"></span></div></div>
 <div id="routes"></div></section>
 <section id="plans"><h2>Saved plans</h2><p class="mut">Every saved plan keeps each call's original route and seq #. The active plan is the one drivers will get once the driver app is turned on.</p><div class="card" style="padding:0"><table id="plansTbl"></table></div></section>
@@ -297,6 +344,19 @@ async function locate(c) {
 }
 
 // build
+// build settings: trucks-per-day boxes, effort buttons, remember choices in this browser
+(function () {
+  const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], box = $("#dayBoxes"), hid = $("#pRunsDay");
+  const ids = ["pMin", "pMax", "pSvc", "pShift", "pSatMin", "pBalance", "pCompact", "pSameDay", "pDayCost", "pRuns", "pIter", "pRunsDay"];
+  try { const sv = JSON.parse(localStorage.getItem("ssBuildV1") || "{}"); ids.forEach(id => { if (sv[id] != null && $("#" + id)) $("#" + id).value = sv[id]; }); } catch (e) {}
+  const save = () => { const o = {}; ids.forEach(id => { o[id] = $("#" + id).value; }); localStorage.setItem("ssBuildV1", JSON.stringify(o)); };
+  const vals = hid.value.split(/[ ,]+/);
+  box.innerHTML = names.map((n, i) => `<label class="daybox"><span>${n}</span><input type="number" min="0" max="9" data-dn="${i}" value="${vals[i] || 0}"></label>`).join("");
+  box.querySelectorAll("input").forEach(el => el.oninput = () => { hid.value = [...box.querySelectorAll("input")].map(x => +x.value || 0).join(","); save(); });
+  const seg = $("#iterSeg"), mark = () => seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.it === $("#pIter").value));
+  seg.querySelectorAll("button").forEach(b => b.onclick = () => { $("#pIter").value = b.dataset.it; mark(); save(); }); mark();
+  ids.forEach(id => { const el = $("#" + id); if (el) el.addEventListener("change", save); });
+})();
 if (localStorage.getItem("ssKeepCust") != null) $("#pKeepCust").value = localStorage.getItem("ssKeepCust");
 function runsPerDayOpt() { // "3,2,3,2,3,1" -> {1:3,2:2,3:3,4:2,5:3,6:1}
   const v = $("#pRunsDay").value.split(/[ ,]+/).filter(Boolean).map(Number); if (!v.length || v.some(isNaN)) return null;
@@ -308,7 +368,7 @@ function keepCustRx() { // "Ward and Burke" also matches "WARD & BURKE"; spacing
 $("#buildBtn").onclick = async () => {
   const msg = t => $("#buildMsg").textContent = t;
   const miss = addrRows().filter(r => !GEO[r.raw] || GEO[r.raw].lat == null);
-  if (miss.length) { msg(miss.length + " addresses have no location yet; set them in step 2 first."); return; }
+  if (miss.length) { msg(miss.length + " addresses have no location yet; fix them on the ② Addresses tab first."); return; }
   $("#buildBtn").disabled = true;
   try {
     const locKey = s => { const g = GEO[s.address]; return g.lat.toFixed(5) + "," + g.lon.toFixed(5); };
@@ -398,7 +458,7 @@ function drawRoutes() {
   const V = viewOld ? R.current : R.runs;
   $("#routes").innerHTML = (R.planName ? `<p style="margin:0 0 8px"><b>Saved plan: ${esc(R.planName)}</b> <span class="mut">(reopened; Current routes times are estimated per route, week totals as saved)</span></p>` : "") + `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button><button id="vFreq">Visits per week</button></div>`
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
-    + `<div class="row" style="margin-bottom:8px"><span class="mut">Click routes to show them on the map (click again to hide). Click a stop to keep its details open (click elsewhere on the map to close). With all routes showing, lines are straight from stop to stop. Pick one route to see its actual roads. Km and hours are real road driving distances and times.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div><div class="filters" style="margin-top:0">Show a day: ${[...new Set(V.map(r => r.day))].sort().map(d => `<button data-day="${d}">${DN[d]}</button>`).join("")}</div>` + V.map((r, i) => {
+    + `<div class="row" style="margin-bottom:8px"><span class="mut">Tap a route to show it on the map (tap again to hide). Tap a stop to see its details. Showing one route draws the real roads.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div><div class="filters" style="margin-top:0">Show a day: ${[...new Set(V.map(r => r.day))].sort().map(d => `<button data-day="${d}">${DN[d]}</button>`).join("")}</div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
     return `<div class="card route${selRun.has(i) ? " selrun" : ""}" data-run="${i}" style="--c:${c}"><h3 style="cursor:pointer"><span>${esc(r.name)} · ${DN[r.day]}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
 <details><summary>Show stops</summary><table><tr><th>#</th><th>Was</th><th>Customer / Loc</th><th>Name</th><th>Address</th><th>Days</th><th>Notes</th></tr>` + r.stops.map((id, k) => { const s = STOPS[id], mv = !viewOld && s.route !== r.name;
