@@ -142,6 +142,8 @@ function showStops() {
   STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
   const rs = Object.entries(byRoute).sort();
   $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" onclick="document.querySelector('[data-s=addr]').click()">Next: check addresses</button></p>`;
+  $("#loadSum").insertAdjacentHTML("beforeend", `<p><button class="sec" id="freqBtn">Map: visits per week</button></p><div id="freqPanel"></div>`);
+  $("#freqBtn").onclick = () => drawFreqPanel("#freqPanel", false);
   if (LEFT_OUT.length) $("#loadSum").insertAdjacentHTML("afterbegin", `<p class="mut" style="margin-top:0">Left out ${LEFT_OUT.length} Super Save shop/yard call${LEFT_OUT.length > 1 ? "s" : ""} (6025 90 Ave SE, 6429 86 Ave SE): ${LEFT_OUT.map(s => esc(s.route) + " seq " + s.seq).join(", ")}. Keep these as they are in your system.</p>`);
 }
 
@@ -317,7 +319,7 @@ $("#buildBtn").onclick = async () => {
       nameRuns(runs, coords);
     }
     runs.forEach(r => { const L = r.stops.map(id => STOPS[id].loc); r.dur = RouteOpt.routeCost(MX.dur, L); r.dist = RouteOpt.routeCost(MX.dist, L); r.calls = r.stops.length; });
-    RESULT = { runs, current, P, MX, coords, approx: MX.approx }; selRun = new Set(); viewOld = false;
+    RESULT = { runs, current, P, MX, coords, approx: MX.approx }; selRun = new Set(); viewOld = false; viewFreq = false;
     msg("Done."); show("out");
   } catch (e) { msg("Error: " + e.message); console.error(e); }
   $("#buildBtn").disabled = false;
@@ -359,9 +361,10 @@ function drawRoutes() {
   const oldRoute = {}; STOPS.forEach(s => oldRoute[s.id] = s.route);
   const svc = R.P.serviceSec;
   $("#kpis").innerHTML = [["Runs per week", R.current.length + " → " + R.runs.length], ["Driving per week", fmtH(sum(R.current, "dur")) + " → " + fmtH(sum(R.runs, "dur"))], ["Km per week", fmtKm(sum(R.current, "dist")) + " → " + fmtKm(sum(R.runs, "dist"))], ["Calls moved", R.runs.reduce((s, r) => s + r.stops.filter(id => oldRoute[id] !== r.name).length, 0)]].map(([l, v]) => `<div class="kpi"><span class="mut">${l}</span><b>${v}</b></div>`).join("") + (R.approx ? `<p class="mut">Road routing service was unreachable, so distances are estimates.</p>` : "");
+  if (viewFreq) { drawFreqPanel("#routes", true); return; }
   drawRouteMap(false);
   const V = viewOld ? R.current : R.runs;
-  $("#routes").innerHTML = `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button></div>`
+  $("#routes").innerHTML = `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button><button id="vFreq">Visits per week</button></div>`
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
     + `<div class="row" style="margin-bottom:8px"><span class="mut">Click routes to show them on the map (click again to hide). Click a stop to keep its details open (click elsewhere on the map to close). With all routes showing, lines are straight from stop to stop. Pick one route to see its actual roads. Km and hours are real road driving distances and times.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div><div class="filters" style="margin-top:0">Show a day: ${[...new Set(V.map(r => r.day))].sort().map(d => `<button data-day="${d}">${DN[d]}</button>`).join("")}</div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
@@ -370,11 +373,43 @@ function drawRoutes() {
       return `<tr class="${mv ? "moved" : ""}"><td class="n">${(k + 1) * 10}</td><td>${esc(s.route)} ${s.seq}${mv ? " <b>moved</b>" : ""}</td><td>${esc(s.customer)} / ${esc(s.loc_no)}</td><td>${esc(s.name)}</td><td>${esc(s.address)}</td><td>${esc(s.days.join(" "))}</td><td class="tag">${esc(s.notes)}</td></tr>`; }).join("") + `</table></details></div>`; }).join("");
   $("#allRuns").onclick = () => selectRun(null);
   $("#vNew").onclick = () => { if (viewOld) { viewOld = false; selRun = new Set(); drawRoutes(); } };
+  $("#vFreq").onclick = () => { viewFreq = true; drawRoutes(); };
   $("#vOld").onclick = () => { if (!viewOld) { viewOld = true; selRun = new Set(); drawRoutes(); } };
   $("#routes").querySelectorAll(".route h3").forEach(h => h.onclick = () => selectRun(+h.parentNode.dataset.run));
   $("#routes").querySelectorAll("button[data-day]").forEach(b => b.onclick = () => { const d = +b.dataset.day; selRun = new Set(); V.forEach((r, i) => { if (r.day === d) selRun.add(i); }); selectRun(); });
 }
-let selRun = new Set(), viewOld = false;
+let selRun = new Set(), viewOld = false, viewFreq = false;
+const FREQ_CATS = [["1", "1x a week", "#60a5fa"], ["2", "2x a week", "#facc15"], ["3", "3x a week", "#f97316"], ["4", "4-5x a week", "#ef4444"], ["L", "Less than weekly / on call", "#a3a3a3"]];
+let FREQ_ON = new Set(FREQ_CATS.map(c => c[0]));
+function freqCat(s) { if (s.freq !== "W") return "L"; const n = (s.days || []).length; return n >= 4 ? "4" : n <= 1 ? "1" : String(n); }
+function freqSites() { // one entry per map spot, with the busiest visit frequency there
+  const m = new Map();
+  for (const s of STOPS) { const g = GEO[s.address]; if (!g || g.lat == null) continue; const k = g.lat.toFixed(5) + "," + g.lon.toFixed(5);
+    if (!m.has(k)) m.set(k, { ll: [g.lat, g.lon], calls: [] }); m.get(k).calls.push(s); }
+  const rank = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4 };
+  for (const x of m.values()) x.cat = x.calls.map(freqCat).sort((a, b) => rank[b] - rank[a])[0];
+  return [...m.values()];
+}
+function drawFreqPanel(sel, inResults) {
+  const sites = freqSites(), cnt = {}; sites.forEach(x => { cnt[x.cat] = (cnt[x.cat] || 0) + 1; });
+  const calls = {}; STOPS.forEach(s => { const c = freqCat(s); calls[c] = (calls[c] || 0) + 1; });
+  $(sel).innerHTML = (inResults ? `<div class="filters" style="margin-bottom:6px"><button id="vNew">New routes</button><button id="vOld">Current routes as uploaded</button><button class="on">Visits per week</button></div>` : "")
+    + `<div class="card"><b>Visits per week</b> <span class="mut">Each dot is a site, coloured by its most frequent service. Tick or untick to filter. Click a dot for its calls.</span><div style="margin-top:8px">`
+    + FREQ_CATS.map(([k, l, c]) => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-fc="${k}" ${FREQ_ON.has(k) ? "checked" : ""}><span style="width:14px;height:14px;border-radius:50%;background:${c};display:inline-block;border:1px solid #0006"></span>${l} <span class="mut">(${cnt[k] || 0} sites, ${calls[k] || 0} calls)</span></label>`).join("")
+    + `</div></div>`;
+  $(sel).querySelectorAll("input[data-fc]").forEach(cb => cb.onchange = () => { if (cb.checked) FREQ_ON.add(cb.dataset.fc); else FREQ_ON.delete(cb.dataset.fc); drawFreqMap(sites); });
+  if (inResults) { $("#vNew").onclick = () => { viewFreq = false; viewOld = false; selRun = new Set(); drawRoutes(); }; $("#vOld").onclick = () => { viewFreq = false; viewOld = true; selRun = new Set(); drawRoutes(); }; }
+  drawFreqMap(sites);
+}
+function drawFreqMap(sites) {
+  layer.clearLayers(); L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
+  const col = Object.fromEntries(FREQ_CATS.map(c => [c[0], c[2]])), rk = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4 };
+  sites.filter(x => FREQ_ON.has(x.cat)).sort((a, b) => rk[a.cat] - rk[b.cat]).forEach(x => {
+    const s0 = x.calls[0];
+    const info = `<div style="min-width:220px"><b>${esc(s0.name)}</b><br>${esc(s0.address)}<hr style="border:0;border-top:1px solid #ccc;margin:5px 0">` + x.calls.map(s => `${esc(s.route)} seq ${s.seq} · ${esc((s.days || []).join(" "))}${s.freq !== "W" ? " · freq " + esc(s.freq) : ""}`).join("<br>") + `</div>`;
+    L.circleMarker(x.ll, { radius: x.cat === "L" || x.cat === "1" ? 5 : 7, color: "#000", weight: 1, fillColor: col[x.cat], fillOpacity: .9 }).bindTooltip(esc(s0.name) + " — " + FREQ_CATS.find(c => c[0] === x.cat)[1]).bindPopup(info).addTo(layer);
+  });
+}
 function selectRun(i) { if (i === null) selRun.clear(); else if (i !== undefined) { if (selRun.has(i)) selRun.delete(i); else selRun.add(i); } document.querySelectorAll("#routes .route").forEach(el => el.classList.toggle("selrun", selRun.has(+el.dataset.run))); drawRouteMap(true); }
 function drawRouteMap(fit) {
   const R = RESULT; if (!R) return;
@@ -424,7 +459,7 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; }, renderAddr, drawAddr, show, saveGeo, setStops, csv, download, esc, DN };
+window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, csv, download, esc, DN };
 document.dispatchEvent(new Event("app-ready"));
 }
 </script></body></html>
