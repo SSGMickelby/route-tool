@@ -115,10 +115,15 @@
     const placement = new Map(); // unit -> {option, slots:[{run,item}]}
     // neighbourhood day consistency: one-day calls near each other should share a day
     const near = new Map();
-    if (opts.sameDaySec && opts.coords) { const wk = units.filter(u => u.freq === "W" && u.pattern.length <= 2);
-      for (const a of wk) near.set(a, wk.filter(b => b !== a && b.loc !== a.loc && b.pattern.length === a.pattern.length && dkm(opts.coords[a.loc], opts.coords[b.loc]) < opts.sameDayKm)); }
-    const dayOfU = u => { const p = placement.get(u); return p ? p.option.join() : null; };
-    function splitCost(u, opt) { const nb = near.get(u); if (!nb) return 0; const d = opt.join(); let c = 0; for (const b of nb) { const db = dayOfU(b); if (db != null && db !== d) c++; } return c * opts.sameDaySec; }
+    // radius grows with distance from the yard: 1.5 km in town, ~6 km out at Bragg Creek or Cochrane
+    const nearKm = u => Math.max(opts.sameDayKm, 0.15 * dkm(opts.coords[0], opts.coords[u.loc]));
+    if (opts.sameDaySec && opts.coords) { const wk = units.filter(u => u.pattern.length <= 2); // incl. monthly / on-call calls, which act as anchors
+      for (const a of wk) { if (a.options.length < 2 && a.freq !== "W") continue; // nothing to decide for a fixed non-weekly call
+        near.set(a, wk.filter(b => b !== a && b.loc !== a.loc && dkm(opts.coords[a.loc], opts.coords[b.loc]) < Math.max(nearKm(a), nearKm(b)))); } }
+    const optOfU = u => { const p = placement.get(u); return p ? p.option : null; };
+    const dayOfU = u => { const o = optOfU(u); return o ? o.join() : null; };
+    function clash(opt, ob) { return opt.length === ob.length ? opt.join() !== ob.join() : !opt.some(d => ob.includes(d)); }
+    function splitCost(u, opt) { const nb = near.get(u); if (!nb) return 0; let c = 0; for (const b of nb) { const ob = optOfU(b); if (ob && clash(opt, ob)) c += near.has(b) ? 1 : 2; } return c * opts.sameDaySec; } // fixed anchors count double (only one side can move)
     function removeUnit(u) {
       const pl = placement.get(u); if (!pl) return;
       for (const s of pl.slots) { const i = s.run.items.indexOf(s.item); if (i >= 0) s.run.items.splice(i, 1); }
