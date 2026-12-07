@@ -66,7 +66,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 
 <section id="build"><h2>Build routes</h2><div class="card">
 <div class="row"><label class="f">Min calls / run<input id="pMin" type="number" value="40"></label><label class="f">Max calls / run<input id="pMax" type="number" value="60"></label>
-<label class="f">Minutes per call<input id="pSvc" type="number" value="6"></label><label class="f">Max shift (hours)<input id="pShift" type="number" value="10"></label><label class="f">Runs per week (0 = auto)<input id="pRuns" type="number" value="15"></label><label class="f" title="A call only moves to a different day if that saves at least this many minutes of driving. 0 = no preference.">Keep-on-day (min / call)<input id="pDayCost" type="number" value="5"></label><label class="f" title="How strongly each run is kept to one tight area. 0 = only cut driving; 0.3 = recommended; 1 = very tight areas.">Area tightness (0-1)<input id="pCompact" type="number" step="0.1" min="0" max="2" value="0.3"></label><label class="f" title="Cost for each pair of one-day calls within 1.5 km of each other that end up on different days. Higher = neighbourhoods serviced on the same day. 0 = off.">Same-day neighbours (min)<input id="pSameDay" type="number" value="5"></label><label class="f">Search effort<input id="pIter" type="number" value="6000"></label></div>
+<label class="f">Minutes per call<input id="pSvc" type="number" value="8"></label><label class="f">Max shift (hours)<input id="pShift" type="number" value="10"></label><label class="f">Runs per week (0 = auto)<input id="pRuns" type="number" value="15"></label><label class="f" title="A call only moves to a different day if that saves at least this many minutes of driving. 0 = no preference.">Keep-on-day (min / call)<input id="pDayCost" type="number" value="0"></label><label class="f" title="How strongly each run is kept to one tight area. 0 = only cut driving; 0.3 = recommended; 1 = very tight areas.">Area tightness (0-1)<input id="pCompact" type="number" step="0.1" min="0" max="2" value="0.3"></label><label class="f" title="Cost for each pair of one-day calls within 1.5 km of each other that end up on different days. Higher = neighbourhoods serviced on the same day. 0 = off.">Same-day neighbours (min)<input id="pSameDay" type="number" value="5"></label><label class="f" title="Evens out day lengths (driving + time at stops) across weekday runs. 0 = only cut driving; 1 = recommended (runs within about an hour of each other, ~4% more driving); 2 = very even.">Balance runs (0-2)<input id="pBalance" type="number" step="0.1" min="0" max="2" value="1"></label><label class="f">Search effort<input id="pIter" type="number" value="6000"></label></div>
 <p><label><input type="checkbox" id="pLock"> Keep every call on its current day (only re-order and re-group)</label><br>
 <label>Major accounts: never change their days (comma-separated customer names) <input id="pKeepCust" style="width:100%" value="Ward and Burke, City of Calgary, Town of Cochrane"></label><br>
 <label><input type="checkbox" id="pOtherFreq" checked> Bi-weekly, every-X-weeks, monthly and on-call calls can move to any weekday (major accounts above still keep their days)</label><br>
@@ -678,6 +678,8 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
     for (const d of Object.keys(runsPerDay).map(Number)) for (let k = 0; k < runsPerDay[d]; k++) runs.push({ day: d, items: [] }); // items: {unit, n}
     const runsOfDay = d => runs.filter(r => r.day === d);
 
+    let balT = 0; // target day length (drive + service) for weekday runs, set once a first plan exists
+    const setBalT = () => { const wd = runs.filter(r => r.day !== 6 && r.day !== 0 && r.items.length); balT = wd.length ? wd.reduce((s, r) => s + drive(r) + calls_(r) * opts.serviceSec, 0) / wd.length : 0; };
     function calls_(r) { let s = 0; for (const it of r.items) s += it.n; return s; }
     function drive(r) { return routeCost(M, r.items.map(it => it.unit.loc)); }
     function penalty(r, nCalls, driveSec) {
@@ -687,6 +689,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
       if (nCalls < minC) p += (minC - nCalls) * 900;
       const shift = driveSec + nCalls * opts.serviceSec;
       if (shift > opts.maxShiftSec) p += (shift - opts.maxShiftSec) * 3;
+      if (balT && opts.balance && r.day !== 6 && r.day !== 0) p += opts.balance * Math.abs(shift - balT); // even out day lengths
       return p;
     }
     // area tightness: seconds of "cost" for each call's straight-line distance from its run's centre
@@ -773,6 +776,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
       insertUnit(u, opt);
     }
     runs.forEach(twoOpt);
+    if (opts.balance) setBalT();
     let cur = totalCost(), best = cur, bestSnap = snapshot();
     function snapshot() { return { runs: runs.map(r => r.items.slice()), place: new Map([...placement].map(([u, p]) => [u, { option: p.option, slots: p.slots.slice() }])) }; }
     function restore(s) { runs.forEach((r, i) => { r.items = s.runs[i].slice(); }); placement.clear(); for (const [u, p] of s.place) placement.set(u, { option: p.option, slots: p.slots.slice() }); }
@@ -781,6 +785,8 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
     // LNS
     let T = 600;
     for (let it = 0; it < opts.iterations; it++) {
+      if (opts.balance && (it === Math.floor(opts.iterations / 3) || it === Math.floor(opts.iterations * 2 / 3))) { // driving has shrunk: re-aim the target
+        restore(bestSnap); setBalT(); cur = best = totalCost(); bestSnap = snapshot(); }
       const snap = snapshot();
       const seedU = units[Math.floor(rnd() * units.length)];
       const k = 4 + Math.floor(rnd() * 12);
@@ -1239,7 +1245,7 @@ $("#buildBtn").onclick = async () => {
     const MX = await matrix(coords, msg);
     const keepRx = keepCustRx(); localStorage.setItem("ssKeepCust", $("#pKeepCust").value);
     const calls = STOPS.map(s => ({ id: s.id, loc: s.loc, day: DIDX[s.route_day], pattern: s.days.map(d => DIDX[d]), freq: s.freq, customer: s.customer, route: s.route, keepDays: !!(keepRx && keepRx.test((s.name || "") + " " + (s.description || ""))) }));
-    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: $("#pLock").checked, dayChangeSec: 60 * (+$("#pDayCost").value || 0), compact: +$("#pCompact").value || 0, sameDaySec: 60 * (+$("#pSameDay").value || 0), twoXPairs: $("#pTwoX").checked ? [[1, 4], [2, 5]] : null, twoXForce: $("#pTwoX").checked, twoXKeep: [[2, 4]], otherFreqMove: $("#pOtherFreq").checked, coords };
+    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: $("#pLock").checked, dayChangeSec: 60 * (+$("#pDayCost").value || 0), compact: +$("#pCompact").value || 0, sameDaySec: 60 * (+$("#pSameDay").value || 0), twoXPairs: $("#pTwoX").checked ? [[1, 4], [2, 5]] : null, twoXForce: $("#pTwoX").checked, twoXKeep: [[2, 4]], otherFreqMove: $("#pOtherFreq").checked, balance: +$("#pBalance").value || 0, coords };
     // current routes as driven today
     const cur = {}; for (const s of STOPS) (cur[s.route] = cur[s.route] || []).push(s);
     const current = Object.entries(cur).map(([r, x]) => { x.sort((a, b) => a.seq - b.seq); const L = x.map(s => s.loc); return { name: r, day: DIDX[x[0].route_day], stops: x.map(s => s.id), calls: x.length, dur: RouteOpt.routeCost(MX.dur, L), dist: RouteOpt.routeCost(MX.dist, L) }; });

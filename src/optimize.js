@@ -86,6 +86,8 @@
     for (const d of Object.keys(runsPerDay).map(Number)) for (let k = 0; k < runsPerDay[d]; k++) runs.push({ day: d, items: [] }); // items: {unit, n}
     const runsOfDay = d => runs.filter(r => r.day === d);
 
+    let balT = 0; // target day length (drive + service) for weekday runs, set once a first plan exists
+    const setBalT = () => { const wd = runs.filter(r => r.day !== 6 && r.day !== 0 && r.items.length); balT = wd.length ? wd.reduce((s, r) => s + drive(r) + calls_(r) * opts.serviceSec, 0) / wd.length : 0; };
     function calls_(r) { let s = 0; for (const it of r.items) s += it.n; return s; }
     function drive(r) { return routeCost(M, r.items.map(it => it.unit.loc)); }
     function penalty(r, nCalls, driveSec) {
@@ -95,6 +97,7 @@
       if (nCalls < minC) p += (minC - nCalls) * 900;
       const shift = driveSec + nCalls * opts.serviceSec;
       if (shift > opts.maxShiftSec) p += (shift - opts.maxShiftSec) * 3;
+      if (balT && opts.balance && r.day !== 6 && r.day !== 0) p += opts.balance * Math.abs(shift - balT); // even out day lengths
       return p;
     }
     // area tightness: seconds of "cost" for each call's straight-line distance from its run's centre
@@ -181,6 +184,7 @@
       insertUnit(u, opt);
     }
     runs.forEach(twoOpt);
+    if (opts.balance) setBalT();
     let cur = totalCost(), best = cur, bestSnap = snapshot();
     function snapshot() { return { runs: runs.map(r => r.items.slice()), place: new Map([...placement].map(([u, p]) => [u, { option: p.option, slots: p.slots.slice() }])) }; }
     function restore(s) { runs.forEach((r, i) => { r.items = s.runs[i].slice(); }); placement.clear(); for (const [u, p] of s.place) placement.set(u, { option: p.option, slots: p.slots.slice() }); }
@@ -189,6 +193,8 @@
     // LNS
     let T = 600;
     for (let it = 0; it < opts.iterations; it++) {
+      if (opts.balance && (it === Math.floor(opts.iterations / 3) || it === Math.floor(opts.iterations * 2 / 3))) { // driving has shrunk: re-aim the target
+        restore(bestSnap); setBalT(); cur = best = totalCost(); bestSnap = snapshot(); }
       const snap = snapshot();
       const seedU = units[Math.floor(rnd() * units.length)];
       const k = 4 + Math.floor(rnd() * 12);
