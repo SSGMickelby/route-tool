@@ -355,7 +355,7 @@ function drawRoutes() {
   const V = viewOld ? R.current : R.runs;
   $("#routes").innerHTML = `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button></div>`
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
-    + `<div class="row" style="margin-bottom:8px"><span class="mut">Click a route to show only it on the map. Lines are drawn straight from stop to stop, but the order was chosen using real road driving times.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div>` + V.map((r, i) => {
+    + `<div class="row" style="margin-bottom:8px"><span class="mut">Click a route to show only it on the map. With all routes showing, lines are straight from stop to stop. Pick one route to see its actual roads. Km and hours are real road driving distances and times.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
     return `<div class="card route${selRun === i ? " selrun" : ""}" data-run="${i}" style="--c:${c}"><h3 style="cursor:pointer"><span>${esc(r.name)} · ${DN[r.day]}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
 <details><summary>Show stops</summary><table><tr><th>#</th><th>Was</th><th>Customer / Loc</th><th>Name</th><th>Address</th><th>Days</th><th>Notes</th></tr>` + r.stops.map((id, k) => { const s = STOPS[id], mv = !viewOld && s.route !== r.name;
@@ -375,13 +375,27 @@ function drawRouteMap(fit) {
     if (selRun != null && selRun !== i) return;
     const c = COLORS[i % COLORS.length], one = selRun === i;
     const pts = [YARD, ...r.stops.map(id => R.coords[STOPS[id].loc]), YARD]; bounds.push(...pts);
-    L.polyline(pts, { color: c, weight: one ? 4 : 3, opacity: .85 }).bindTooltip(r.name + " · " + DN[r.day]).on("click", () => selectRun(i)).addTo(layer);
+    const line = L.polyline(pts, { color: c, weight: one ? 4 : 3, opacity: .85, dashArray: one ? "6 6" : null }).bindTooltip(r.name + " · " + DN[r.day]).on("click", () => selectRun(i)).addTo(layer);
+    if (one) roadPath(pts).then(g => { if (g && layer.hasLayer(line)) { line.setLatLngs(g); line.setStyle({ dashArray: null }); } });
     r.stops.forEach((id, k) => { const st = STOPS[id], mv = !viewOld && st.route !== r.name, ll = R.coords[st.loc];
       const tip = `${r.name} #${(k + 1) * 10}: ${esc(st.name)}<br>${esc(st.address)}<br>${viewOld ? "seq " + st.seq : (mv ? "<b>moved</b> from " : "was ") + esc(st.route) + " seq " + st.seq}`;
       if (one) L.marker(ll, { icon: L.divIcon({ className: "", html: `<div class="stopnum" style="background:${c};${mv ? "outline:2px solid #ffd400;" : ""}">${k + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).bindTooltip(tip).addTo(layer);
       else L.circleMarker(ll, { radius: 5, color: c, fillOpacity: .9 }).bindTooltip(tip).on("click", () => selectRun(i)).addTo(layer); });
   });
   if (fit && bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30] });
+}
+const ROAD = new Map();
+async function roadPath(pts) { // driving path along roads for one route (OSRM), cached
+  const key = pts.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(";"); if (ROAD.has(key)) return ROAD.get(key);
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i += 24) {
+    const part = pts.slice(i, i + 25);
+    const url = "https://router.project-osrm.org/route/v1/driving/" + part.map(p => p[1].toFixed(5) + "," + p[0].toFixed(5)).join(";") + "?overview=full&geometries=geojson";
+    let js = null; for (let t = 0; t < 3 && !js; t++) { try { const r = await fetch(url); if (r.ok) { const j = await r.json(); if (j.code === "Ok") js = j; } } catch (e) {} if (!js) await new Promise(z => setTimeout(z, 1000 * (t + 1))); }
+    if (!js) return null;
+    out.push(...js.routes[0].geometry.coordinates.map(c => [c[1], c[0]]));
+  }
+  ROAD.set(key, out); return out;
 }
 function csv(rows) { return rows.map(r => r.map(v => { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\n"); }
 function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = name; a.click(); }
