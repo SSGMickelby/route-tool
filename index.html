@@ -47,6 +47,7 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
 .buildbar{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(transparent,var(--bg) 35%);display:flex;align-items:center;gap:12px}
 #left::-webkit-scrollbar{width:10px}#left::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
 .route{border-radius:12px}.chip{border-radius:999px}
+.yardpin{width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 2px var(--red),0 2px 8px rgba(0,0,0,.5);overflow:hidden}.yardpin img{width:100%;height:100%;display:block}
 </style></head><body>
 <div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:5000;display:flex;align-items:center;justify-content:center">
 <div class="card" style="width:340px"><h2>Super Save Route Builder</h2>
@@ -1081,6 +1082,8 @@ for (const [k, v] of Object.entries(window.SEED_GEO || {})) if (!GEO[k]) GEO[k] 
 const saveGeo = () => { try { localStorage.setItem("ssGeoV1", JSON.stringify(GEO)); } catch (e) {} if (window.Cloud) Cloud.geoChanged(); };
 
 // map
+const SS_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAABj1BMVEUAaLP////uOkMAZrLn7/fuOULylZlLW5P8/f7rOkTtOULtOkMAZ7IAaLL+/v4HZ7DbPkvoO0UtYKC7RVtnVoUOZq4ZZKnQQFH+/Pw/XZeVTG7FQlYgY6YDaLKEUHbiPEjWPk5dWIn+/f2MTnPqOkTuOkLzhYmyRmD++PgTZazuPUUJa7UEaLPvTFPxfID2qqzwXWP5zc7uSVDkPEf85+esSGN2U33ycneeSmqmSWb4vb8lYqTKQVRCi8X4+v2dweDwV15HXJT1mJs1X52oyOP98/MheLsObbZWWY31+Pz74OE6XprvUln86+z98PDP4PD1oqT72to4hcH7/P7uREwBZ7O0z+fp8fjxZGrxa3Dl7vbuP0f3s7XuQUn61NX0jpGSutzF2uz89fVPWpB7UntupdIne70Wcbjv9PnwYmgadLn//v/3tLX++fn86uocdbn5xMb5xMX60tPW5PEXZaq91erznaExgL+FstlVlspjns7tOEHzjJBNkcfDQ1dvVIFinc55q9VupNHd6fTtPEWQEH0SAAACrklEQVRo3u2YZ1cTURRFcx+OSpLJhDRDhIAIJqKCiAKCgIgFe8FCUWzYewMr1h9uVDAh72TMutz7wbVyfsDZa3Ims9d7gYBu5pX7b7fr9sd661X7t28yqgAvF9IFZB2jCthS6FcEuOMNRhWQajWqAC9udAEZRxeQWO7XAjS2G1VAU9SoArylkC5goNivAuhzjCbAHas3mgB3qMWoApIHjCqgeZ+jC8iW9UsDJoJGE+DGeo0qoOB4VUA4Z/1AxukSBGx17AfYfUvY8WXZs3ej2MAnG+z+Hz0kBkhF7f5gN4kBvHjI7t8WkQNkwABTeRIDJED/rtMkBmi0fx8zO0dSALcJDfyYxADJzXa/cz0iB9hvD+BMp0kM0AcGPnWGxAAbwMDXzpMYINYCBh4kMUASKCB4iMQAluN/DdyflgNkwcAHj5AYYAIMfPEESQHcGFBA6AWJAV63goHPkRjAiyPHt8kBoOPzJAZIQMeTGAA5vrOHxACpqP2GfugmMUDpMa/oeJIDDIAvxFQeAQ6z+j8jxz9F/WePcfrHwBeicw71XznK6R9CCriK+ieHJY55v/tXHL8qj76FOacA4HgznUYPMMrpD8z7Or40N3ewrnI7fB1fkpmHvKtcoIBB1H/8Au+YF/J3/N9E3nMGaM6BH6i/DQFuhKUUsNrxK3mzk3XM+7fjl/P9Hqd/HCig4zkceHENV7n+jv8z8LtLUse8LjjwW9bAGXiOR/2XWQNX6fhCXnEU4Bavcv0dT3T/7hqvckvO8egTPfnJLT+hVJOlCud4+wX6ag3sVBX7AR48gY63X1DDSwXHAwXw+mdfVu14Vj92/MiwKwQIfkQD0x34D17PyAJ2fB18xUkqlRwv1T/zLKAKGKnoeJn+yJewLsDH8esk4qeAOomwFFZLLbX8P/kJeYhU2+4oCmcAAAAASUVORK5CYII="; // Super Save logo (from supersave.ca)
+const yardMarker = () => L.marker(YARD, { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="yardpin"><img src="${SS_LOGO}" alt="Super Save yard"></div>`, iconSize: [36, 36], iconAnchor: [18, 18] }) }).bindTooltip("<b>Super Save yard</b><br>6025 90 Ave SE · start and end of every run");
 const map = L.map("map").setView([51.04, -114.06], 10);
 // map tiles: in dark mode each tile is recoloured pixel by pixel (works the same in Safari, Chrome, Edge):
 // light/dark flipped, colours kept, pink highways turned yellow
@@ -1170,7 +1173,7 @@ function renderAddr() {
 }
 function drawAddr() {
   layer.clearLayers();
-  L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
+  yardMarker().addTo(layer);
   const col = { Good: "#1f8a4c", Approx: "#b7791f", Check: "#c2410c", Failed: "#b91c1c", Manual: "#2563eb" };
   for (const r of addrRows()) { const g = GEO[r.raw]; if (!g || g.lat == null) continue;
     L.circleMarker([g.lat, g.lon], { radius: r.raw === selAddr ? 10 : 5, color: col[g.conf] || "#555", weight: r.raw === selAddr ? 3 : 1, fillOpacity: .8 }).bindTooltip(esc(r.raw) + " — " + g.conf).on("click", ev => { L.DomEvent.stopPropagation(ev); selAddr = r.raw; renderAddr(); drawAddr(); }).addTo(layer); }
@@ -1444,7 +1447,7 @@ function drawFreqPanel(sel, inResults) {
   drawFreqMap(sites);
 }
 function drawFreqMap(sites) {
-  layer.clearLayers(); L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
+  layer.clearLayers(); yardMarker().addTo(layer);
   const col = Object.fromEntries(FREQ_CATS.map(c => [c[0], c[2]])), rk = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7 };
   sites.filter(x => FREQ_ON.has(x.cat)).sort((a, b) => rk[a.cat] - rk[b.cat]).forEach(x => {
     const s0 = x.calls[0];
@@ -1455,7 +1458,7 @@ function drawFreqMap(sites) {
 function selectRun(i) { if (i === null) selRun.clear(); else if (i !== undefined) { if (selRun.has(i)) selRun.delete(i); else selRun.add(i); } document.querySelectorAll("#routes .route").forEach(el => el.classList.toggle("selrun", selRun.has(+el.dataset.run))); drawRouteMap(true); }
 function drawRouteMap(fit) {
   const R = RESULT; if (!R) return;
-  layer.clearLayers(); L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
+  layer.clearLayers(); yardMarker().addTo(layer);
   const bounds = [YARD];
   (viewOld ? R.current : R.runs).forEach((r, i) => {
     if (selRun.size && !selRun.has(i)) return;
