@@ -137,7 +137,7 @@
     const runs = must(await sb.from("runs").select("id,code,day").eq("plan_id", planId));
     const rows = [];
     for (const part of chunk(runs.map(r => r.id), 50)) {
-      let from = 0; for (;;) { const d = must(await sb.from("run_stops").select("run_id,seq,calls(orig_route,orig_seq,customer_no,loc_no,name,raw_address,freq,service_days,notes)").in("run_id", part).order("run_id").order("seq").range(from, from + 999)); rows.push(...d); if (d.length < 1000) break; from += 1000; }
+      let from = 0; for (;;) { const d = must(await sb.from("run_stops").select("run_id,seq,calls(orig_route,orig_seq,orig_day,customer_no,loc_no,name,raw_address,freq,service_days,notes)").in("run_id", part).order("run_id").order("seq").range(from, from + 999)); rows.push(...d); if (d.length < 1000) break; from += 1000; }
     }
     const R = Object.fromEntries(runs.map(r => [r.id, r]));
     return rows.map(x => ({ run: R[x.run_id], seq: x.seq, c: x.calls })).sort((a, b) => a.run.day - b.run.day || a.run.code.localeCompare(b.run.code) || a.seq - b.seq);
@@ -146,11 +146,12 @@
     if (act === "activate") { must(await sb.from("plans").update({ is_active: false }).eq("is_active", true)); must(await sb.from("plans").update({ is_active: true }).eq("id", id)); return loadPlans(); }
     if (act === "del") { if (!confirm("Delete this saved plan? This can't be undone.")) return; must(await sb.from("plans").delete().eq("id", id)); return loadPlans(); }
     if (act === "open") return openPlan(id);
-    const rows = await planRows(id), DN = APP.DN;
-    if (act === "csv") APP.download("plan_routes.csv", APP.csv([["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address", "Service days (old)", "Freq", "Notes"],
-      ...rows.map(r => [r.run.code, r.seq, DN[r.run.day % 7], r.c.orig_route, r.c.orig_seq, r.c.orig_route !== r.run.code ? "YES" : "", r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, (r.c.service_days || []).join(" "), r.c.freq, r.c.notes])]));
-    if (act === "moved") APP.download("plan_moved_calls.csv", APP.csv([["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day"],
-      ...rows.filter(r => r.c.orig_route !== r.run.code).sort((a, b) => a.c.orig_route.localeCompare(b.c.orig_route) || a.c.orig_seq - b.c.orig_seq).map(r => [r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, r.c.orig_route, r.c.orig_seq, r.run.code, r.seq, DN[r.run.day % 7]])]));
+    const rows = await planRows(id), DN = APP.DN, DIX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const early = r => { const od = DIX[r.c.orig_day] != null ? DIX[r.c.orig_day] : parseInt(r.c.orig_route, 10) % 7, nd = r.run.day % 7; return nd - od >= 3 ? `First week: also service on ${DN[od]} (old ${r.c.orig_route} seq ${r.c.orig_seq})` : ""; };
+    if (act === "csv") APP.download("plan_routes.csv", APP.csv([["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address", "Service days (old)", "Freq", "Notes", "FIRST WEEK"],
+      ...rows.map(r => [r.run.code, r.seq, DN[r.run.day % 7], r.c.orig_route, r.c.orig_seq, r.c.orig_route !== r.run.code ? "YES" : "", r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, (r.c.service_days || []).join(" "), r.c.freq, r.c.notes, early(r)])]));
+    if (act === "moved") APP.download("plan_moved_calls.csv", APP.csv([["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day", "FIRST WEEK"],
+      ...rows.filter(r => r.c.orig_route !== r.run.code).sort((a, b) => a.c.orig_route.localeCompare(b.c.orig_route) || a.c.orig_seq - b.c.orig_seq).map(r => [r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, r.c.orig_route, r.c.orig_seq, r.run.code, r.seq, DN[r.run.day % 7], early(r)])]));
   }
 
   async function openPlan(id) {

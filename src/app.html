@@ -48,6 +48,7 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
 #left::-webkit-scrollbar{width:10px}#left::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
 .route{border-radius:12px}.chip{border-radius:999px}
 .yardpin{width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 2px var(--red),0 2px 8px rgba(0,0,0,.5);overflow:hidden}.yardpin img{width:100%;height:100%;display:block}
+.early{background:#fff3a3!important;color:#1b2430}.early td{color:#1b2430}.earlytag{display:inline-block;white-space:nowrap;margin-top:2px;font-size:11px;font-weight:700;color:#7a5a00;background:#ffe14d;border-radius:6px;padding:0 6px}
 </style></head><body>
 <div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:5000;display:flex;align-items:center;justify-content:center">
 <div class="card" style="width:340px"><h2>Super Save Route Builder</h2>
@@ -482,9 +483,9 @@ function drawRoutes() {
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
     + `<div class="row" style="margin-bottom:8px"><span class="mut">Tap a route to show it on the map (tap again to hide). Tap a stop to see its details. Showing one route draws the real roads.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div><div class="filters" style="margin-top:0">Show a day: ${[...new Set(V.map(r => r.day))].sort().map(d => `<button data-day="${d}">${DN[d]}</button>`).join("")}</div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
-    return `<div class="card route${selRun.has(i) ? " selrun" : ""}" data-run="${i}" style="--c:${c}"><h3 style="cursor:pointer"><span>${esc(r.name)} · ${DN[r.day]}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
+    return `<div class="card route${selRun.has(i) ? " selrun" : ""}" data-run="${i}" style="--c:${c}"><h3 style="cursor:pointer"><span>${esc(r.name)} · ${DN[r.day]}${(() => { const n = viewOld ? 0 : r.stops.filter(id => earlyWeek(STOPS[id], r.day)).length; return n ? ` <span class="earlytag" title="Calls moved 3+ days later: in the first week also service them on their old day">⚠ ${n} first-week</span>` : ""; })()}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
 <details><summary>Show stops</summary><table><tr><th>#</th><th>Was</th><th>Customer / Loc</th><th>Name</th><th>Address</th><th>Days</th><th>Notes</th></tr>` + r.stops.map((id, k) => { const s = STOPS[id], mv = !viewOld && s.route !== r.name;
-      return `<tr class="${mv ? "moved" : ""}"><td class="n">${(k + 1) * 10}</td><td>${esc(s.route)} ${s.seq}${mv ? " <b>moved</b>" : ""}</td><td>${esc(s.customer)} / ${esc(s.loc_no)}</td><td>${esc(s.name)}</td><td>${esc(s.address)}</td><td>${esc(s.days.join(" "))}</td><td class="tag">${esc(s.notes)}</td></tr>`; }).join("") + `</table></details></div>`; }).join("");
+      const ew = earlyWeek(s, r.day); return `<tr class="${ew ? "early" : mv ? "moved" : ""}"${ew ? ` title="${esc(ew)}"` : ""}><td class="n">${(k + 1) * 10}</td><td>${esc(s.route)} ${s.seq}${mv ? " <b>moved</b>" : ""}${ew ? `<br><span class="earlytag">⚠ 1st week: also ${DN[DIDX[s.route_day]]}</span>` : ""}</td><td>${esc(s.customer)} / ${esc(s.loc_no)}</td><td>${esc(s.name)}</td><td>${esc(s.address)}</td><td>${esc(s.days.join(" "))}</td><td class="tag">${esc(s.notes)}</td></tr>`; }).join("") + `</table></details></div>`; }).join("");
   $("#allRuns").onclick = () => selectRun(null);
   $("#vNew").onclick = () => { if (viewOld) { viewOld = false; selRun = new Set(); drawRoutes(); } };
   $("#vFreq").onclick = () => { viewFreq = true; drawRoutes(); };
@@ -576,11 +577,13 @@ async function roadPath(pts) { // driving path along roads for one route (OSRM),
 function csv(rows) { return rows.map(r => r.map(v => { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\n"); }
 function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = name; a.click(); }
 function newDays(s, run) { return run ? DN[run.day] : ""; }
-$("#csvAll").onclick = () => { const R = RESULT; if (!R) return; const rows = [["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address (system)", "Address (cleaned)", "Location status", "Postal (system)", "Service days (old)", "Freq", "Notes", "Lat", "Lon"]];
-  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id], g = GEO[s.address] || {}; rows.push([r.name, (k + 1) * 10, DN[r.day], s.route, s.seq, s.route !== r.name ? "YES" : "", s.customer, s.loc_no, s.name, s.address, g.suggest || cleanText(s.clean), g.conf, s.postal, s.days.join(" "), s.freq, s.notes, g.lat, g.lon]); }));
+// a call moved 3+ days later in the week: the first week it still has to be serviced on its old day
+function earlyWeek(s, newDay) { const od = DIDX[s.route_day]; if (od == null || newDay == null) return ""; return newDay - od >= 3 ? `First week: also service on ${DN[od]} (old ${s.route} seq ${s.seq})` : ""; }
+$("#csvAll").onclick = () => { const R = RESULT; if (!R) return; const rows = [["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address (system)", "Address (cleaned)", "Location status", "Postal (system)", "Service days (old)", "Freq", "Notes", "Lat", "Lon", "FIRST WEEK"]];
+  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id], g = GEO[s.address] || {}; rows.push([r.name, (k + 1) * 10, DN[r.day], s.route, s.seq, s.route !== r.name ? "YES" : "", s.customer, s.loc_no, s.name, s.address, g.suggest || cleanText(s.clean), g.conf, s.postal, s.days.join(" "), s.freq, s.notes, g.lat, g.lon, earlyWeek(s, r.day)]); }));
   download("new_routes.csv", csv(rows)); };
-$("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = [["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day"]];
-  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id]; if (s.route !== r.name) rows.push([s.customer, s.loc_no, s.name, s.address, s.route, s.seq, r.name, (k + 1) * 10, DN[r.day]]); }));
+$("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = [["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day", "FIRST WEEK"]];
+  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id]; if (s.route !== r.name) rows.push([s.customer, s.loc_no, s.name, s.address, s.route, s.seq, r.name, (k + 1) * 10, DN[r.day], earlyWeek(s, r.day)]); }));
   download("moved_calls.csv", csv(rows)); };
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });

@@ -48,6 +48,7 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
 #left::-webkit-scrollbar{width:10px}#left::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
 .route{border-radius:12px}.chip{border-radius:999px}
 .yardpin{width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 2px var(--red),0 2px 8px rgba(0,0,0,.5);overflow:hidden}.yardpin img{width:100%;height:100%;display:block}
+.early{background:#fff3a3!important;color:#1b2430}.early td{color:#1b2430}.earlytag{display:inline-block;white-space:nowrap;margin-top:2px;font-size:11px;font-weight:700;color:#7a5a00;background:#ffe14d;border-radius:6px;padding:0 6px}
 </style></head><body>
 <div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:5000;display:flex;align-items:center;justify-content:center">
 <div class="card" style="width:340px"><h2>Super Save Route Builder</h2>
@@ -1018,7 +1019,7 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
     const runs = must(await sb.from("runs").select("id,code,day").eq("plan_id", planId));
     const rows = [];
     for (const part of chunk(runs.map(r => r.id), 50)) {
-      let from = 0; for (;;) { const d = must(await sb.from("run_stops").select("run_id,seq,calls(orig_route,orig_seq,customer_no,loc_no,name,raw_address,freq,service_days,notes)").in("run_id", part).order("run_id").order("seq").range(from, from + 999)); rows.push(...d); if (d.length < 1000) break; from += 1000; }
+      let from = 0; for (;;) { const d = must(await sb.from("run_stops").select("run_id,seq,calls(orig_route,orig_seq,orig_day,customer_no,loc_no,name,raw_address,freq,service_days,notes)").in("run_id", part).order("run_id").order("seq").range(from, from + 999)); rows.push(...d); if (d.length < 1000) break; from += 1000; }
     }
     const R = Object.fromEntries(runs.map(r => [r.id, r]));
     return rows.map(x => ({ run: R[x.run_id], seq: x.seq, c: x.calls })).sort((a, b) => a.run.day - b.run.day || a.run.code.localeCompare(b.run.code) || a.seq - b.seq);
@@ -1027,11 +1028,12 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
     if (act === "activate") { must(await sb.from("plans").update({ is_active: false }).eq("is_active", true)); must(await sb.from("plans").update({ is_active: true }).eq("id", id)); return loadPlans(); }
     if (act === "del") { if (!confirm("Delete this saved plan? This can't be undone.")) return; must(await sb.from("plans").delete().eq("id", id)); return loadPlans(); }
     if (act === "open") return openPlan(id);
-    const rows = await planRows(id), DN = APP.DN;
-    if (act === "csv") APP.download("plan_routes.csv", APP.csv([["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address", "Service days (old)", "Freq", "Notes"],
-      ...rows.map(r => [r.run.code, r.seq, DN[r.run.day % 7], r.c.orig_route, r.c.orig_seq, r.c.orig_route !== r.run.code ? "YES" : "", r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, (r.c.service_days || []).join(" "), r.c.freq, r.c.notes])]));
-    if (act === "moved") APP.download("plan_moved_calls.csv", APP.csv([["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day"],
-      ...rows.filter(r => r.c.orig_route !== r.run.code).sort((a, b) => a.c.orig_route.localeCompare(b.c.orig_route) || a.c.orig_seq - b.c.orig_seq).map(r => [r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, r.c.orig_route, r.c.orig_seq, r.run.code, r.seq, DN[r.run.day % 7]])]));
+    const rows = await planRows(id), DN = APP.DN, DIX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const early = r => { const od = DIX[r.c.orig_day] != null ? DIX[r.c.orig_day] : parseInt(r.c.orig_route, 10) % 7, nd = r.run.day % 7; return nd - od >= 3 ? `First week: also service on ${DN[od]} (old ${r.c.orig_route} seq ${r.c.orig_seq})` : ""; };
+    if (act === "csv") APP.download("plan_routes.csv", APP.csv([["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address", "Service days (old)", "Freq", "Notes", "FIRST WEEK"],
+      ...rows.map(r => [r.run.code, r.seq, DN[r.run.day % 7], r.c.orig_route, r.c.orig_seq, r.c.orig_route !== r.run.code ? "YES" : "", r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, (r.c.service_days || []).join(" "), r.c.freq, r.c.notes, early(r)])]));
+    if (act === "moved") APP.download("plan_moved_calls.csv", APP.csv([["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day", "FIRST WEEK"],
+      ...rows.filter(r => r.c.orig_route !== r.run.code).sort((a, b) => a.c.orig_route.localeCompare(b.c.orig_route) || a.c.orig_seq - b.c.orig_seq).map(r => [r.c.customer_no, r.c.loc_no, r.c.name, r.c.raw_address, r.c.orig_route, r.c.orig_seq, r.run.code, r.seq, DN[r.run.day % 7], early(r)])]));
   }
 
   async function openPlan(id) {
@@ -1413,9 +1415,9 @@ function drawRoutes() {
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
     + `<div class="row" style="margin-bottom:8px"><span class="mut">Tap a route to show it on the map (tap again to hide). Tap a stop to see its details. Showing one route draws the real roads.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div><div class="filters" style="margin-top:0">Show a day: ${[...new Set(V.map(r => r.day))].sort().map(d => `<button data-day="${d}">${DN[d]}</button>`).join("")}</div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
-    return `<div class="card route${selRun.has(i) ? " selrun" : ""}" data-run="${i}" style="--c:${c}"><h3 style="cursor:pointer"><span>${esc(r.name)} · ${DN[r.day]}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
+    return `<div class="card route${selRun.has(i) ? " selrun" : ""}" data-run="${i}" style="--c:${c}"><h3 style="cursor:pointer"><span>${esc(r.name)} · ${DN[r.day]}${(() => { const n = viewOld ? 0 : r.stops.filter(id => earlyWeek(STOPS[id], r.day)).length; return n ? ` <span class="earlytag" title="Calls moved 3+ days later: in the first week also service them on their old day">⚠ ${n} first-week</span>` : ""; })()}</span><span class="mut" style="font-size:13px">${r.calls} calls · ${fmtKm(r.dist)} · ${fmtH(r.dur)} driving · ~${fmtH(shift)} day</span></h3>
 <details><summary>Show stops</summary><table><tr><th>#</th><th>Was</th><th>Customer / Loc</th><th>Name</th><th>Address</th><th>Days</th><th>Notes</th></tr>` + r.stops.map((id, k) => { const s = STOPS[id], mv = !viewOld && s.route !== r.name;
-      return `<tr class="${mv ? "moved" : ""}"><td class="n">${(k + 1) * 10}</td><td>${esc(s.route)} ${s.seq}${mv ? " <b>moved</b>" : ""}</td><td>${esc(s.customer)} / ${esc(s.loc_no)}</td><td>${esc(s.name)}</td><td>${esc(s.address)}</td><td>${esc(s.days.join(" "))}</td><td class="tag">${esc(s.notes)}</td></tr>`; }).join("") + `</table></details></div>`; }).join("");
+      const ew = earlyWeek(s, r.day); return `<tr class="${ew ? "early" : mv ? "moved" : ""}"${ew ? ` title="${esc(ew)}"` : ""}><td class="n">${(k + 1) * 10}</td><td>${esc(s.route)} ${s.seq}${mv ? " <b>moved</b>" : ""}${ew ? `<br><span class="earlytag">⚠ 1st week: also ${DN[DIDX[s.route_day]]}</span>` : ""}</td><td>${esc(s.customer)} / ${esc(s.loc_no)}</td><td>${esc(s.name)}</td><td>${esc(s.address)}</td><td>${esc(s.days.join(" "))}</td><td class="tag">${esc(s.notes)}</td></tr>`; }).join("") + `</table></details></div>`; }).join("");
   $("#allRuns").onclick = () => selectRun(null);
   $("#vNew").onclick = () => { if (viewOld) { viewOld = false; selRun = new Set(); drawRoutes(); } };
   $("#vFreq").onclick = () => { viewFreq = true; drawRoutes(); };
@@ -1507,11 +1509,13 @@ async function roadPath(pts) { // driving path along roads for one route (OSRM),
 function csv(rows) { return rows.map(r => r.map(v => { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\n"); }
 function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = name; a.click(); }
 function newDays(s, run) { return run ? DN[run.day] : ""; }
-$("#csvAll").onclick = () => { const R = RESULT; if (!R) return; const rows = [["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address (system)", "Address (cleaned)", "Location status", "Postal (system)", "Service days (old)", "Freq", "Notes", "Lat", "Lon"]];
-  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id], g = GEO[s.address] || {}; rows.push([r.name, (k + 1) * 10, DN[r.day], s.route, s.seq, s.route !== r.name ? "YES" : "", s.customer, s.loc_no, s.name, s.address, g.suggest || cleanText(s.clean), g.conf, s.postal, s.days.join(" "), s.freq, s.notes, g.lat, g.lon]); }));
+// a call moved 3+ days later in the week: the first week it still has to be serviced on its old day
+function earlyWeek(s, newDay) { const od = DIDX[s.route_day]; if (od == null || newDay == null) return ""; return newDay - od >= 3 ? `First week: also service on ${DN[od]} (old ${s.route} seq ${s.seq})` : ""; }
+$("#csvAll").onclick = () => { const R = RESULT; if (!R) return; const rows = [["New route", "New seq", "Day", "Old route", "Old seq", "Moved", "Customer", "Loc No", "Name", "Address (system)", "Address (cleaned)", "Location status", "Postal (system)", "Service days (old)", "Freq", "Notes", "Lat", "Lon", "FIRST WEEK"]];
+  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id], g = GEO[s.address] || {}; rows.push([r.name, (k + 1) * 10, DN[r.day], s.route, s.seq, s.route !== r.name ? "YES" : "", s.customer, s.loc_no, s.name, s.address, g.suggest || cleanText(s.clean), g.conf, s.postal, s.days.join(" "), s.freq, s.notes, g.lat, g.lon, earlyWeek(s, r.day)]); }));
   download("new_routes.csv", csv(rows)); };
-$("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = [["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day"]];
-  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id]; if (s.route !== r.name) rows.push([s.customer, s.loc_no, s.name, s.address, s.route, s.seq, r.name, (k + 1) * 10, DN[r.day]]); }));
+$("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = [["Customer", "Loc No", "Name", "Address", "Take off route", "Old seq", "Add to route", "New seq", "New day", "FIRST WEEK"]];
+  R.runs.forEach(r => r.stops.forEach((id, k) => { const s = STOPS[id]; if (s.route !== r.name) rows.push([s.customer, s.loc_no, s.name, s.address, s.route, s.seq, r.name, (k + 1) * 10, DN[r.day], earlyWeek(s, r.day)]); }));
   download("moved_calls.csv", csv(rows)); };
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
