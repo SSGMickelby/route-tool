@@ -10,15 +10,15 @@
   function buildUnits(calls, opts) {
     const map = new Map();
     for (const c of calls) {
-      const key = c.loc + "|" + c.pattern.join(",") + "|" + c.freq + "|" + (opts.keepCustomerTogether ? c.customer : "");
-      if (!map.has(key)) map.set(key, { key, loc: c.loc, pattern: c.pattern.slice(), freq: c.freq, visits: {} });
+      const key = c.loc + "|" + c.pattern.join(",") + "|" + c.freq + "|" + (opts.keepCustomerTogether ? c.customer : "") + (c.keepDays ? "|keep" : "");
+      if (!map.has(key)) map.set(key, { key, loc: c.loc, pattern: c.pattern.slice(), freq: c.freq, keepDays: !!c.keepDays, visits: {} });
       const u = map.get(key);
       (u.visits[c.day] = u.visits[c.day] || []).push(c.id);
     }
     const units = [...map.values()];
     for (const u of units) {
       u.size = Math.max(...Object.values(u.visits).map(v => v.length));
-      u.options = dayOptions(u.pattern, u.freq, opts);
+      u.options = u.keepDays ? [u.pattern.slice()] : dayOptions(u.pattern, u.freq, opts); // major accounts keep their days
     }
     return units;
   }

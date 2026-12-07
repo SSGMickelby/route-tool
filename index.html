@@ -68,6 +68,7 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
 <div class="row"><label class="f">Min calls / run<input id="pMin" type="number" value="40"></label><label class="f">Max calls / run<input id="pMax" type="number" value="60"></label>
 <label class="f">Minutes per call<input id="pSvc" type="number" value="6"></label><label class="f">Max shift (hours)<input id="pShift" type="number" value="10"></label><label class="f">Runs per week (0 = auto)<input id="pRuns" type="number" value="15"></label><label class="f" title="A call only moves to a different day if that saves at least this many minutes of driving. 0 = no preference.">Keep-on-day (min / call)<input id="pDayCost" type="number" value="5"></label><label class="f" title="How strongly each run is kept to one tight area. 0 = only cut driving; 0.3 = recommended; 1 = very tight areas.">Area tightness (0-1)<input id="pCompact" type="number" step="0.1" min="0" max="2" value="0.3"></label><label class="f" title="Cost for each pair of one-day calls within 1.5 km of each other that end up on different days. Higher = neighbourhoods serviced on the same day. 0 = off.">Same-day neighbours (min)<input id="pSameDay" type="number" value="5"></label><label class="f">Search effort<input id="pIter" type="number" value="6000"></label></div>
 <p><label><input type="checkbox" id="pLock"> Keep every call on its current day (only re-order and re-group)</label><br>
+<label>Major accounts: never change their days (comma-separated customer names) <input id="pKeepCust" style="width:100%" value="Ward and Burke, City of Calgary, Town of Cochrane"></label><br>
 <label><input type="checkbox" id="pTwoX" checked> 2x-a-week calls go on Mon/Thu or Tue/Fri (Mon/Fri customers get moved to one of these; Tue/Thu customers stay Tue/Thu)</label><br>
 <label><input type="checkbox" id="pKeepRoutes"> Keep current routes exactly, only re-order stops</label></p>
 <p class="mut"><b>Same-day neighbours:</b> pulls calls within about 1.5 km of each other onto the same day, so each neighbourhood gets one service day (5 recommended, 0 = off). <b>Area tightness:</b> keeps each run to one compact area instead of long spokes across the city (0.3 recommended). <b>Keep-on-day:</b> a call only moves to another day if that saves at least this many minutes of driving (0 = move freely, higher = fewer day changes). Calls visited more than once a week keep their spacing (Mon/Thu can become Tue/Fri). Weekend, bi-weekly, monthly and on-call calls keep their day. Runs start and end at the yard, 6025 90 Ave SE.</p>
@@ -600,15 +601,15 @@ label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-r
   function buildUnits(calls, opts) {
     const map = new Map();
     for (const c of calls) {
-      const key = c.loc + "|" + c.pattern.join(",") + "|" + c.freq + "|" + (opts.keepCustomerTogether ? c.customer : "");
-      if (!map.has(key)) map.set(key, { key, loc: c.loc, pattern: c.pattern.slice(), freq: c.freq, visits: {} });
+      const key = c.loc + "|" + c.pattern.join(",") + "|" + c.freq + "|" + (opts.keepCustomerTogether ? c.customer : "") + (c.keepDays ? "|keep" : "");
+      if (!map.has(key)) map.set(key, { key, loc: c.loc, pattern: c.pattern.slice(), freq: c.freq, keepDays: !!c.keepDays, visits: {} });
       const u = map.get(key);
       (u.visits[c.day] = u.visits[c.day] || []).push(c.id);
     }
     const units = [...map.values()];
     for (const u of units) {
       u.size = Math.max(...Object.values(u.visits).map(v => v.length));
-      u.options = dayOptions(u.pattern, u.freq, opts);
+      u.options = u.keepDays ? [u.pattern.slice()] : dayOptions(u.pattern, u.freq, opts); // major accounts keep their days
     }
     return units;
   }
@@ -1183,6 +1184,11 @@ async function locate(c) {
 }
 
 // build
+if (localStorage.getItem("ssKeepCust") != null) $("#pKeepCust").value = localStorage.getItem("ssKeepCust");
+function keepCustRx() { // "Ward and Burke" also matches "WARD & BURKE"; spacing and case ignored
+  const parts = $("#pKeepCust").value.split(",").map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  return new RegExp(parts.map(x => x.split(/\s+/).map(w => /^(and|&)$/i.test(w) ? "(?:and|&)" : w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*")).join("|"), "i"); }
 $("#buildBtn").onclick = async () => {
   const msg = t => $("#buildMsg").textContent = t;
   const miss = addrRows().filter(r => !GEO[r.raw] || GEO[r.raw].lat == null);
@@ -1194,7 +1200,8 @@ $("#buildBtn").onclick = async () => {
     for (const s of STOPS) { const k = locKey(s); if (!(k in idx)) { idx[k] = coords.length; keys.push(k); const g = GEO[s.address]; coords.push([g.lat, g.lon]); } s.loc = idx[k]; }
     msg("Getting driving times for " + coords.length + " locations…");
     const MX = await matrix(coords, msg);
-    const calls = STOPS.map(s => ({ id: s.id, loc: s.loc, day: DIDX[s.route_day], pattern: s.days.map(d => DIDX[d]), freq: s.freq, customer: s.customer, route: s.route }));
+    const keepRx = keepCustRx(); localStorage.setItem("ssKeepCust", $("#pKeepCust").value);
+    const calls = STOPS.map(s => ({ id: s.id, loc: s.loc, day: DIDX[s.route_day], pattern: s.days.map(d => DIDX[d]), freq: s.freq, customer: s.customer, route: s.route, keepDays: !!(keepRx && keepRx.test((s.name || "") + " " + (s.description || ""))) }));
     const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: $("#pLock").checked, dayChangeSec: 60 * (+$("#pDayCost").value || 0), compact: +$("#pCompact").value || 0, sameDaySec: 60 * (+$("#pSameDay").value || 0), twoXPairs: $("#pTwoX").checked ? [[1, 4], [2, 5]] : null, twoXForce: $("#pTwoX").checked, twoXKeep: [[2, 4]], coords };
     // current routes as driven today
     const cur = {}; for (const s of STOPS) (cur[s.route] = cur[s.route] || []).push(s);
@@ -1269,14 +1276,14 @@ function drawRoutes() {
   $("#routes").querySelectorAll("button[data-day]").forEach(b => b.onclick = () => { const d = +b.dataset.day; selRun = new Set(); V.forEach((r, i) => { if (r.day === d) selRun.add(i); }); selectRun(); });
 }
 let selRun = new Set(), viewOld = false, viewFreq = false;
-const FREQ_CATS = [["1", "1x a week", "#60a5fa"], ["2", "2x a week", "#facc15"], ["3", "3x a week", "#f97316"], ["4", "4-5x a week", "#ef4444"], ["L", "Less than weekly / on call", "#a3a3a3"]];
+const FREQ_CATS = [["1", "1x a week", "#60a5fa"], ["2", "2x a week", "#facc15"], ["3", "3x a week", "#f97316"], ["4", "4x a week", "#ec4899"], ["5", "5x a week", "#ef4444"], ["6", "6x a week", "#a855f7"], ["7", "7x a week", "#7c3aed"], ["L", "Less than weekly / on call", "#a3a3a3"]];
 let FREQ_ON = new Set(FREQ_CATS.map(c => c[0]));
-function freqCat(s) { if (s.freq !== "W") return "L"; const n = (s.days || []).length; return n >= 4 ? "4" : n <= 1 ? "1" : String(n); }
+function freqCat(s) { if (s.freq !== "W") return "L"; const n = (s.days || []).length; return n <= 1 ? "1" : String(Math.min(n, 7)); }
 function freqSites() { // one entry per map spot, with the busiest visit frequency there
   const m = new Map();
   for (const s of STOPS) { const g = GEO[s.address]; if (!g || g.lat == null) continue; const k = g.lat.toFixed(5) + "," + g.lon.toFixed(5);
     if (!m.has(k)) m.set(k, { ll: [g.lat, g.lon], calls: [] }); m.get(k).calls.push(s); }
-  const rank = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4 };
+  const rank = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7 };
   for (const x of m.values()) x.cat = x.calls.map(freqCat).sort((a, b) => rank[b] - rank[a])[0];
   return [...m.values()];
 }
@@ -1285,7 +1292,7 @@ function drawFreqPanel(sel, inResults) {
   const calls = {}; STOPS.forEach(s => { const c = freqCat(s); calls[c] = (calls[c] || 0) + 1; });
   $(sel).innerHTML = (inResults ? `<div class="filters" style="margin-bottom:6px"><button id="vNew">New routes</button><button id="vOld">Current routes as uploaded</button><button class="on">Visits per week</button></div>` : "")
     + `<div class="card"><b>Visits per week</b> <span class="mut">Each dot is a site, coloured by its most frequent service. Tick or untick to filter. Click a dot for its calls.</span><div style="margin-top:8px">`
-    + FREQ_CATS.map(([k, l, c]) => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-fc="${k}" ${FREQ_ON.has(k) ? "checked" : ""}><span style="width:14px;height:14px;border-radius:50%;background:${c};display:inline-block;border:1px solid #0006"></span>${l} <span class="mut">(${cnt[k] || 0} sites, ${calls[k] || 0} calls)</span></label>`).join("")
+    + FREQ_CATS.filter(([k]) => calls[k]).map(([k, l, c]) => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-fc="${k}" ${FREQ_ON.has(k) ? "checked" : ""}><span style="width:14px;height:14px;border-radius:50%;background:${c};display:inline-block;border:1px solid #0006"></span><b>${l}</b> <span class="mut">· ${cnt[k] || 0} sites · ${calls[k] || 0} ${k === "L" ? "calls" : "calls a week"}</span></label>`).join("")
     + `</div></div>`;
   $(sel).querySelectorAll("input[data-fc]").forEach(cb => cb.onchange = () => { if (cb.checked) FREQ_ON.add(cb.dataset.fc); else FREQ_ON.delete(cb.dataset.fc); drawFreqMap(sites); });
   if (inResults) { $("#vNew").onclick = () => { viewFreq = false; viewOld = false; selRun = new Set(); drawRoutes(); }; $("#vOld").onclick = () => { viewFreq = false; viewOld = true; selRun = new Set(); drawRoutes(); }; }
@@ -1293,7 +1300,7 @@ function drawFreqPanel(sel, inResults) {
 }
 function drawFreqMap(sites) {
   layer.clearLayers(); L.circleMarker(YARD, { radius: 9, color: "#000", fillColor: "#ffd400", fillOpacity: 1 }).bindTooltip("Yard").addTo(layer);
-  const col = Object.fromEntries(FREQ_CATS.map(c => [c[0], c[2]])), rk = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4 };
+  const col = Object.fromEntries(FREQ_CATS.map(c => [c[0], c[2]])), rk = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7 };
   sites.filter(x => FREQ_ON.has(x.cat)).sort((a, b) => rk[a.cat] - rk[b.cat]).forEach(x => {
     const s0 = x.calls[0];
     const info = `<div style="min-width:220px"><b>${esc(s0.name)}</b><br>${esc(s0.address)}<hr style="border:0;border-top:1px solid #ccc;margin:5px 0">` + x.calls.map(s => `${esc(s.route)} seq ${s.seq} · ${esc((s.days || []).join(" "))}${s.freq !== "W" ? " · freq " + esc(s.freq) : ""}`).join("<br>") + `</div>`;
