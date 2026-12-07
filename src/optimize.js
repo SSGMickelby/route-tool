@@ -25,7 +25,7 @@
   function dayOptions(pattern, freq, opts) {
     const fixed = [pattern.slice()];
     if (opts.lockDays) return fixed;
-    if (freq !== "W") return fixed;                    // bi-weekly, monthly, on-call, every-x: keep day
+    if (freq !== "W" && !opts.otherFreqMove) return fixed; // bi-weekly, monthly, on-call, every-x: keep day unless allowed to move
     if (pattern.some(d => d === 6 || d === 0)) return fixed; // weekend patterns stay
     if (pattern.length === 2 && opts.twoXKeep && opts.twoXKeep.some(k => k.join() === pattern.join())) return fixed; // e.g. Tue/Thu stays
     if (pattern.length === 2 && opts.twoXPairs && opts.twoXPairs.length) { // 2x a week: any allowed pair
