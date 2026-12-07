@@ -14,6 +14,7 @@
 input,select,textarea{background:var(--input);color:var(--ink);border:1px solid var(--line)}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:linear-gradient(100deg,var(--brand2),var(--brand) 60%,#0a7fd4);color:#fff;padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:4px solid var(--red);box-shadow:0 2px 10px rgba(0,40,80,.25)}
+header .divs{display:flex;gap:4px;background:rgba(255,255,255,.14);padding:4px;border-radius:12px}header .divs button{background:transparent;color:#fff;border:0;font-weight:700;padding:7px 12px;border-radius:9px;cursor:pointer}header .divs button.on{background:#fff;color:var(--brand2)}
 header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}header h1 small{display:block;font-size:11px;font-weight:600;opacity:.8;letter-spacing:1.5px;text-transform:uppercase}header .steps{display:flex;gap:4px;flex-wrap:wrap;background:rgba(0,0,0,.18);padding:4px;border-radius:12px}
 header button{background:transparent;color:#fff;border:0;border-radius:9px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}header button:hover{background:rgba(255,255,255,.14)}#themeBtn,#signOut{border:1px solid rgba(255,255,255,.35)}
 header button.on{background:#fff;color:var(--brand2);box-shadow:0 1px 4px rgba(0,0,0,.2)}
@@ -60,7 +61,8 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
 <p class="mut" style="font-size:13px"><a href="#" id="lgReset">Forgot password?</a></p>
 <p id="lgMsg" class="mut" style="font-size:13px"></p></div></div>
 <header><h1><small>Super Save</small>Route Builder</h1>
-<div class="steps"><button data-s="load" class="on">① Upload</button><button data-s="addr">② Addresses</button><button data-s="build">③ Build</button><button data-s="out">④ Results</button><button data-s="plans">Saved plans</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="themeBtn" title="Switch light / dark">☀︎ Light</button><button id="signOut" style="display:none">Sign out</button></header>
+<div class="divs" id="divs"><button data-div="toilet" class="on">Toilet routing</button><button data-div="frontend">Front end routing</button><button data-div="propane">Propane routing</button></div>
+<div class="steps" id="toiletSteps"><button data-s="load" class="on">① Upload</button><button data-s="addr">② Addresses</button><button data-s="build">③ Build</button><button data-s="out">④ Results</button><button data-s="plans">Saved plans</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="themeBtn" title="Switch light / dark">☀︎ Light</button><button id="signOut" style="display:none">Sign out</button></header>
 <main><div id="left">
 <section id="load" class="on"><h2>Upload your routes</h2><p class="mut lead">Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.</p>
 <div class="drop" id="drop"><div style="font-size:34px">📂</div><p><b>Drop route files here</b><br><span class="mut">one .txt per route, e.g. 1CNE.txt</span></p><input type="file" id="files" multiple accept=".txt"></div>
@@ -129,6 +131,7 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
 <div class="card" id="savePlanCard"><div class="row"><input id="planName" placeholder="Plan name, e.g. Jan 2027 rebuild" style="font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;width:280px"> <label><input type="checkbox" id="planActive"> make this the active plan</label> <button class="act" id="savePlan">Save plan</button> <span id="planMsg" class="mut"></span></div></div>
 <div id="routes"></div></section>
 <section id="plans"><h2>Saved plans</h2><p class="mut">Every saved plan keeps each call's original route and seq #. The active plan is the one drivers will get once the driver app is turned on.</p><div class="card" style="padding:0"><table id="plansTbl"></table></div></section>
+<section id="divSoon"><h2 id="divSoonT">Coming soon</h2><div class="card"><p class="lead" id="divSoonP"></p><p class="mut">Toilet routing is unchanged. Switch back to it with the button at the top.</p></div></section>
 <section id="users"><h2>Users</h2><p class="mut">New sign-ups can't see anything until you turn them on here. Drivers will only matter once the driver app is added.</p><div class="card" style="padding:0"><table id="usersTbl"></table></div></section>
 </div><div id="map"></div></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1099,7 +1102,23 @@ map.on("click", e => {
 
 // steps
 document.querySelectorAll("header .steps button").forEach(b => b.onclick = () => show(b.dataset.s));
-function show(s) { document.querySelectorAll("header button").forEach(b => b.classList.toggle("on", b.dataset.s === s)); document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
+// three divisions: toilets (built), front end and propane (to be designed with Andrew)
+const DIVS = { toilet: "Toilet routing", frontend: "Front end routing", propane: "Propane routing" };
+function setDiv(d) {
+  if (!DIVS[d]) d = "toilet"; localStorage.setItem("ssDiv", d);
+  document.querySelectorAll("#divs button").forEach(b => b.classList.toggle("on", b.dataset.div === d));
+  $("#toiletSteps").style.display = d === "toilet" ? "" : "none";
+  document.querySelector("header h1").lastChild.textContent = DIVS[d];
+  if (d === "toilet") { show((document.querySelector("header .steps button.on") || {}).dataset?.s || "load"); return; }
+  $("#divSoonT").textContent = DIVS[d];
+  $("#divSoonP").textContent = DIVS[d] + " is being set up. It will have its own uploads, rules and saved plans, separate from toilet routing.";
+  document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === "divSoon"));
+  setTimeout(() => map.invalidateSize(), 50);
+}
+document.querySelectorAll("#divs button").forEach(b => b.onclick = () => setDiv(b.dataset.div));
+setDiv(localStorage.getItem("ssDiv") || "toilet");
+
+function show(s) { document.querySelectorAll("header .steps button").forEach(b => b.classList.toggle("on", b.dataset.s === s)); document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
 
 // load
 const drop = $("#drop");
