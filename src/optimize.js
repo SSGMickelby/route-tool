@@ -35,6 +35,7 @@
     const out = [];
     const min = Math.min(...pattern), max = Math.max(...pattern);
     for (let k = 1 - min; k <= 5 - max; k++) out.push(pattern.map(d => d + k));
+    if (pattern.length === 1 && opts.satOpen) out.push([6]); // once-a-week calls may also go on Saturday
     return out.length ? out : fixed;
   }
 
@@ -92,7 +93,7 @@
     function drive(r) { return routeCost(M, r.items.map(it => it.unit.loc)); }
     function penalty(r, nCalls, driveSec) {
       let p = 0;
-      const minC = (r.day === 6 || r.day === 0) && opts.satMinExempt ? 0 : opts.minCalls;
+      const minC = (r.day === 6 || r.day === 0) ? (opts.satMinCalls != null ? opts.satMinCalls : opts.satMinExempt ? 0 : opts.minCalls) : opts.minCalls;
       if (nCalls > opts.maxCalls) p += (nCalls - opts.maxCalls) * 3600;
       if (nCalls < minC) p += (minC - nCalls) * 900;
       const shift = driveSec + nCalls * opts.serviceSec;
