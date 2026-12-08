@@ -97,11 +97,21 @@ h3.subh{font-size:16px;font-weight:800;margin:20px 0 8px}
 
 header .backbtn{display:flex;align-items:center;gap:2px;height:42px;padding:0 14px 0 8px;border-radius:21px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);font-weight:700}header .backbtn:hover{background:rgba(255,255,255,.24)}body.home .backbtn,body.driver .backbtn{display:none!important}
 @media (max-width:640px){header .backbtn span{display:none}header .backbtn{padding:0 10px}}
+
+.flow h3{display:flex;align-items:center;gap:10px}.qn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-size:14px;font-weight:800;flex:none}
+.choices{display:grid;gap:10px}.choices.two{grid-template-columns:1fr 1fr}.choices.three{grid-template-columns:1fr 1fr 1fr}
+.choices button{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.choices button b{font-size:16px;font-weight:800}.choices button small{color:var(--mut);font-size:13px;line-height:1.35}.choices button:hover{border-color:var(--accent)}
+.choices button.on{border-color:var(--brand);background:var(--sel);box-shadow:0 0 0 3px rgba(0,104,179,.15)}.choices button.on b::after{content:" ✓";color:var(--brand)}
+h4.subq{margin:16px 0 8px;font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}h4.subq:first-of-type{margin-top:0}
+.codes{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.codes label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut);font-weight:700}.codes input{width:110px;font:inherit;font-weight:800;font-size:16px;text-transform:uppercase;padding:7px 9px;border:1.5px solid var(--line);border-radius:9px}.codes input.bad{border-color:var(--red)}
+body.nodaymove .dayonly{display:none!important}
+@media (max-width:1100px){.choices.three{grid-template-columns:1fr}}@media (max-width:700px){.choices.two{grid-template-columns:1fr}}
 </style><script>
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261208045807";
+  const BUILD = "20261208051449";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -154,53 +164,72 @@ header .backbtn{display:flex;align-items:center;gap:2px;height:42px;padding:0 14
 <div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div><div class="nextbar"><button class="bk" data-s="load">‹ Back</button><button class="nx" data-s="build">Next: Route Generator ›</button></div></section>
 
 <section id="build"><h2>Route Generator</h2>
-<p class="mut lead">Pick how you want the week to look, then press <b>Build routes</b>. Hover any setting for a short explanation.</p>
+<p class="mut lead">Answer each question from top to bottom, then press the button at the bottom. Hover over any setting to see what it does.</p>
 
-<div class="card grp"><h3>🚚 Trucks and days</h3>
+<div class="card grp flow"><h3><span class="qn">1</span>What do you want to do?</h3>
+<div class="choices two" id="modeA">
+<button data-v="create"><b>➕ Create New Routes</b><small>Build routes from scratch, or add more trucks to what you have.</small></button>
+<button data-v="optimize"><b>🔧 Optimize Existing Routes</b><small>Keep the same trucks and make today's routes work better.</small></button>
+</div></div>
+
+<div class="card grp flow" id="cardCreate" hidden><h3><span class="qn">2</span>Create how?</h3>
+<div class="choices two" id="modeCreate">
+<button data-v="all"><b>Create all new routes</b><small>The app builds the whole week. You pick how many trucks run each day.</small></button>
+<button data-v="add"><b>Create additional routes</b><small>Keep your current routes and add more trucks. Calls get shared with the new routes.</small></button>
+</div>
+<div id="addBox" hidden>
+<div class="row" style="margin-top:14px;align-items:flex-end"><label class="f">Number of routes to add<select id="addN"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label></div>
+<div class="f" style="margin-top:10px"><span>Route code for each new route</span><div id="addCodes" class="codes"></div>
+<p class="mut" style="font-size:13px;margin:6px 0 0">The first number is the day (1 = Mon … 6 = Sat), e.g. <b>2CNE2</b> is a second Tuesday north-east truck.</p></div>
+</div></div>
+
+<div class="card grp flow" id="cardOpt" hidden><h3><span class="qn">2</span>Optimize how?</h3>
+<div class="choices three" id="modeOpt">
+<button data-v="order"><b>Stop order only</b><small>Every route keeps the same calls. The app finds the best order to drive them.</small></button>
+<button data-v="keepdays"><b>Re-balance, keep days</b><small>Calls can move between trucks on the same day, but never to another day.</small></button>
+<button data-v="free"><b>Re-balance fully</b><small>Calls can move to another truck and another day, within your customer rules.</small></button>
+</div>
+<p class="mut" id="curTrucks" style="font-size:13px;margin:10px 0 0"></p></div>
+
+<div class="card grp flow" id="cardTrucks" hidden><h3><span class="qn">3</span>🚚 Trucks and days</h3>
 <div class="row">
 <div class="f"><span>Trucks each day</span><div class="dayboxes" id="dayBoxes"></div><input type="hidden" id="pRunsDay" value="3,2,3,2,3,1"></div>
 <label class="f" title="The Saturday truck gets at least this many calls. Once-a-week calls can be moved onto Saturday to fill it. Leave empty to keep Saturday to its own calls.">Saturday: at least<span class="unit"><input id="pSatMin" type="number" value="30"> calls</span></label>
-</div>
-<div class="row" style="margin-top:10px">
+</div></div>
+
+<div class="card grp flow" id="cardPrefs" hidden><h3><span class="qn" id="qnPrefs">4</span>🎯 Route Create Preferences</h3>
+<h4 class="subq">Each truck</h4>
+<div class="row">
 <label class="f" title="Fewest calls a weekday truck should have.">Calls per truck: at least<span class="unit"><input id="pMin" type="number" value="40"></span></label>
 <label class="f" title="Most calls a truck can have.">at most<span class="unit"><input id="pMax" type="number" value="60"></span></label>
 <label class="f" title="Average time at each stop, used to work out how long each day is.">Time at each stop<span class="unit"><input id="pSvc" type="number" value="8"> min</span></label>
 <label class="f" title="Longest day a driver should work, including driving and stops.">Longest day<span class="unit"><input id="pShift" type="number" value="10"> hours</span></label>
-</div></div>
-
-<div class="card grp"><h3>🎯 What matters most</h3>
+</div>
+<h4 class="subq">What matters most</h4>
 <div class="row">
 <label class="f" title="How evenly the work is spread between trucks. Even days cost a little more driving.">Even out the trucks
 <select id="pBalance"><option value="0">Don't care, least driving</option><option value="0.5">A little</option><option value="1" selected>Yes, recommended</option><option value="2">As even as possible</option></select></label>
 <label class="f" title="Keeps each truck in one part of the city instead of zig-zagging across it.">Keep each truck in one area
 <select id="pCompact"><option value="0">No</option><option value="0.3" selected>Somewhat, recommended</option><option value="1">Strongly</option><option value="2">Very strongly</option></select></label>
-<label class="f" title="Calls close to each other get serviced on the same day, so a neighbourhood is done in one trip.">Neighbours on the same day
+<label class="f dayonly" title="Calls close to each other get serviced on the same day, so a neighbourhood is done in one trip.">Neighbours on the same day
 <select id="pSameDay"><option value="0">Don't care</option><option value="5" selected>Yes, recommended</option><option value="10">Strongly</option></select></label>
-<label class="f" title="Whether calls should stay on the day they are on now. Set to 'Move freely' for the most efficient routes.">Moving calls to a new day
+<label class="f dayonly" title="Whether calls should stay on the day they are on now. Set to 'Move freely' for the most efficient routes.">Moving calls to a new day
 <select id="pDayCost"><option value="0" selected>Move freely</option><option value="5">Only if it helps a bit</option><option value="15">Only if it helps a lot</option></select></label>
-</div></div>
-
-<div class="card grp"><h3>📋 Customer rules</h3>
+</div>
+<h4 class="subq dayonly">Customer rules</h4>
+<div class="dayonly">
 <label class="f" title="Customers who asked for specific days. Separate names with commas.">Major accounts that always keep their days<input id="pKeepCust" class="wide" value="Ward and Burke, City of Calgary, Town of Cochrane"></label>
 <div class="checks">
 <label class="chk"><input type="checkbox" id="pTwoX" checked><span><b>Twice-a-week calls go Mon + Thu or Tue + Fri.</b> Mon + Fri customers get moved to one of these, and Tue + Thu customers stay as they are.</span></label>
 <label class="chk"><input type="checkbox" id="pOtherFreq" checked><span><b>Bi-weekly, monthly and on-call calls can move to any weekday.</b> This doesn't apply to major accounts.</span></label>
 </div></div>
-
-<div class="card grp"><h3>⚡ How hard to work on it</h3>
+<h4 class="subq">⚡ Route Optimization Effort</h4>
 <div class="seg" id="iterSeg"><button data-it="6000" class="on">Quick<small>about 1 minute</small></button><button data-it="15000">Thorough<small>about 3 minutes</small></button><button data-it="30000">Maximum<small>about 6 minutes, best result</small></button></div>
-<input type="hidden" id="pIter" value="6000"></div>
-
-<details class="card grp"><summary><b>More options</b></summary>
-<div class="checks" style="margin-top:8px">
-<label class="chk"><input type="checkbox" id="pLock"><span><b>Keep every call on its current day.</b> The app only re-orders and re-groups calls within each day.</span></label>
-<label class="chk"><input type="checkbox" id="pKeepRoutes"><span><b>Keep today's routes exactly.</b> The app only finds a better stop order for each one.</span></label>
+<input type="hidden" id="pIter" value="6000"><input type="hidden" id="pRuns" value="0">
+<p class="mut" style="font-size:13px;margin-top:12px">Trucks start and end at the yard, 6025 90 Ave SE. Calls more than once a week keep their spacing. Out-of-town groups, like Bragg Creek, go out together on one truck.</p>
 </div>
-<label class="f" style="margin-top:8px" title="Only used if 'Trucks each day' is left empty.">Total trucks per week (0 = let the app decide)<span class="unit"><input id="pRuns" type="number" value="15"></span></label>
-<p class="mut" style="font-size:13px">Trucks start and end at the yard, 6025 90 Ave SE. Calls more than once a week keep their spacing. Out-of-town groups, like Bragg Creek, go out together on one truck.</p>
-</details>
 
-<div class="buildbar"><button class="act big" id="buildBtn">Build routes</button> <span id="buildMsg" class="mut"></span></div><div class="nextbar"><button class="bk" data-s="addr">‹ Back</button><button class="nx" data-s="out">Next: Proposed Routes ›</button></div></section>
+<div class="buildbar" id="buildBar" hidden><button class="act big" id="buildBtn">Build routes</button> <span id="buildMsg" class="mut"></span></div><div class="nextbar"><button class="bk" data-s="addr">‹ Back</button><button class="nx" data-s="out">Next: Proposed Routes ›</button></div></section>
 
 <section id="out"><h2>Proposed Routes</h2><div class="kpis" id="kpis"></div>
 <div class="row" style="margin-bottom:10px"><button class="sec" id="csvAll">⬇ New routes</button><button class="sec" id="csvMoved">⬇ Moved calls</button><button class="sec" id="csvAddr">⬇ Address list</button></div>
@@ -1360,6 +1389,7 @@ map.on("click", e => {
 
 // steps
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-s]"); if (!b) return; document.body.classList.remove("home"); show(b.dataset.s); closeGear(); });
+const STEP_ORDER = ["load", "addr", "build", "out", "plans"];
 // four divisions, chosen on the home screen: toilets (built); front end, rear load and propane (to be designed with Andrew)
 const DIVS = { frontend: "Front End Routing", rearload: "Rear Load Routing", toilet: "Toilet Routing", propane: "Propane Routing" };
 function goHome() {
@@ -1388,7 +1418,6 @@ $("#homeMenu").onclick = goHome;
 $("#signOut").addEventListener("click", closeGear);
 setDiv(sessionStorage.getItem("ssDiv") || "");
 
-const STEP_ORDER = ["load", "addr", "build", "out", "plans"];
 function show(s) { const si = STEP_ORDER.indexOf(s); document.querySelectorAll(".stepbar button").forEach(b => { const i = STEP_ORDER.indexOf(b.dataset.s); b.classList.toggle("on", i === si); b.classList.toggle("done", si > -1 && i < si); }); document.querySelectorAll(".stepbar .sep").forEach((x, i) => x.classList.toggle("done", i < si)); document.querySelector("#left").scrollTop = 0; document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
 
 // load
@@ -1586,6 +1615,40 @@ async function locate(c) {
   seg.querySelectorAll("button").forEach(b => b.onclick = () => { $("#pIter").value = b.dataset.it; mark(); save(); }); mark();
   ids.forEach(id => { const el = $("#" + id); if (el) el.addEventListener("change", save); });
 })();
+// Route Generator flow: 1 create/optimize, 2 how, 3 trucks (all new only), 4 preferences
+const FLOW = Object.assign({ a: "", c: "", o: "", n: 1, codes: [] }, (() => { try { return JSON.parse(localStorage.getItem("ssFlowV1") || "{}"); } catch (e) { return {}; } })());
+const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function curRunsPerDay() { const seen = {}, o = {}; for (const s of STOPS) if (!seen[s.route]) { seen[s.route] = 1; const d = DIDX[s.route_day]; o[d] = (o[d] || 0) + 1; } return o; }
+function curTrucksTxt() { const o = curRunsPerDay(), n = Object.values(o).reduce((a, b) => a + b, 0); if (!n) return "Upload routes first to see your current trucks.";
+  return "You have " + n + " routes now: " + [1, 2, 3, 4, 5, 6, 0].filter(d => o[d]).map(d => DAYN[d] + " " + o[d]).join(", ") + "."; }
+function codeCheck(v, i, all) { v = v.trim().toUpperCase(); if (!v) return "type a code"; if (!/^[1-7]/.test(v)) return "start with the day number 1-6";
+  if (STOPS.some(s => s.route.toUpperCase() === v)) return "already in use"; if (all.findIndex(x => x.trim().toUpperCase() === v) !== i) return "used twice"; return ""; }
+function flowRender() {
+  localStorage.setItem("ssFlowV1", JSON.stringify(FLOW));
+  const on = (id, v) => document.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  on("modeA", FLOW.a); on("modeCreate", FLOW.c); on("modeOpt", FLOW.o);
+  const cr = FLOW.a === "create", op = FLOW.a === "optimize";
+  $("#cardCreate").hidden = !cr; $("#cardOpt").hidden = !op; $("#addBox").hidden = !(cr && FLOW.c === "add");
+  const trucks = cr && FLOW.c === "all"; $("#cardTrucks").hidden = !trucks;
+  const prefs = (cr && FLOW.c) || (op && FLOW.o && FLOW.o !== "order"); $("#cardPrefs").hidden = !prefs; $("#qnPrefs").textContent = trucks ? 4 : 3;
+  document.body.classList.toggle("nodaymove", op && FLOW.o === "keepdays");
+  $("#curTrucks").textContent = curTrucksTxt();
+  if (cr && FLOW.c === "add") {
+    $("#addN").value = FLOW.n; const box = $("#addCodes"); FLOW.codes = FLOW.codes.slice(0, FLOW.n); while (FLOW.codes.length < FLOW.n) FLOW.codes.push("");
+    box.innerHTML = FLOW.codes.map((c, i) => `<label>New route ${i + 1}<input data-ci="${i}" value="${esc(c)}" placeholder="e.g. 2CNE2" maxlength="8"><span class="cday"></span></label>`).join("") + `<p class="mut" style="font-size:13px;width:100%;margin:2px 0 0">${esc(curTrucksTxt())}</p>`;
+    const mark = () => box.querySelectorAll("input").forEach(el => { const i = +el.dataset.ci, err = el.value ? codeCheck(el.value, i, FLOW.codes) : ""; el.classList.toggle("bad", !!err);
+      el.nextElementSibling.textContent = err || (el.value ? DAYN[+el.value.trim()[0] % 7] : ""); el.nextElementSibling.style.color = err ? "var(--red)" : ""; });
+    box.querySelectorAll("input").forEach(el => el.oninput = () => { FLOW.codes[+el.dataset.ci] = el.value.toUpperCase(); localStorage.setItem("ssFlowV1", JSON.stringify(FLOW)); mark(); }); mark();
+  }
+  const ready = (cr && FLOW.c) || (op && FLOW.o); $("#buildBar").hidden = !ready;
+  $("#buildBtn").textContent = !ready ? "Build routes" : cr ? (FLOW.c === "all" ? "Create all new routes" : "Add " + FLOW.n + " route" + (FLOW.n > 1 ? "s" : "")) : FLOW.o === "order" ? "Fix stop order" : "Optimize routes";
+}
+$("#modeA").onclick = e => { const b = e.target.closest("button"); if (b) { FLOW.a = b.dataset.v; flowRender(); } };
+$("#modeCreate").onclick = e => { const b = e.target.closest("button"); if (b) { FLOW.c = b.dataset.v; flowRender(); } };
+$("#modeOpt").onclick = e => { const b = e.target.closest("button"); if (b) { FLOW.o = b.dataset.v; flowRender(); } };
+$("#addN").onchange = () => { FLOW.n = +$("#addN").value; flowRender(); };
+document.querySelector('.stepbar button[data-s="build"]').addEventListener("click", flowRender); document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-s="build"]')) flowRender(); });
+flowRender();
 if (localStorage.getItem("ssKeepCust") != null) $("#pKeepCust").value = localStorage.getItem("ssKeepCust");
 function runsPerDayOpt() { // "3,2,3,2,3,1" -> {1:3,2:2,3:3,4:2,5:3,6:1}
   const v = $("#pRunsDay").value.split(/[ ,]+/).filter(Boolean).map(Number); if (!v.length || v.some(isNaN)) return null;
@@ -1597,7 +1660,9 @@ function keepCustRx() { // "Ward and Burke" also matches "WARD & BURKE"; spacing
 $("#buildBtn").onclick = async () => {
   const msg = t => $("#buildMsg").textContent = t;
   const miss = addrRows().filter(r => !GEO[r.raw] || GEO[r.raw].lat == null);
-  if (miss.length) { msg(miss.length + " addresses have no location yet; fix them on the ② Addresses tab first."); return; }
+  if (miss.length) { msg(miss.length + " addresses have no location yet. Fix them on Confirm Addresses first."); return; }
+  const MODE = FLOW.a === "create" ? FLOW.c : FLOW.o; if (!MODE) { msg("Answer the questions above first."); return; }
+  if (MODE === "add") { const bad = FLOW.codes.map((c, i) => codeCheck(c, i, FLOW.codes)).find(Boolean); if (bad) { msg("Check the new route codes: " + bad + "."); return; } }
   $("#buildBtn").disabled = true;
   try {
     const locKey = s => { const g = GEO[s.address]; return g.lat.toFixed(5) + "," + g.lon.toFixed(5); };
@@ -1607,18 +1672,22 @@ $("#buildBtn").onclick = async () => {
     const MX = await matrix(coords, msg);
     const keepRx = keepCustRx(); localStorage.setItem("ssKeepCust", $("#pKeepCust").value);
     const calls = STOPS.map(s => ({ id: s.id, loc: s.loc, day: DIDX[s.route_day], pattern: s.days.map(d => DIDX[d]), freq: s.freq, customer: s.customer, route: s.route, keepDays: !!(keepRx && keepRx.test((s.name || "") + " " + (s.description || ""))) }));
-    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: $("#pLock").checked, dayChangeSec: 60 * (+$("#pDayCost").value || 0), compact: +$("#pCompact").value || 0, sameDaySec: 60 * (+$("#pSameDay").value || 0), twoXPairs: $("#pTwoX").checked ? [[1, 4], [2, 5]] : null, twoXForce: $("#pTwoX").checked, twoXKeep: [[2, 4]], otherFreqMove: $("#pOtherFreq").checked, balance: +$("#pBalance").value || 0, runsPerDay: runsPerDayOpt(), satMinCalls: $("#pSatMin").value === "" ? null : +$("#pSatMin").value, satOpen: $("#pSatMin").value !== "" && +$("#pSatMin").value > 0, coords };
+    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: false, dayChangeSec: 60 * (+$("#pDayCost").value || 0), compact: +$("#pCompact").value || 0, sameDaySec: 60 * (+$("#pSameDay").value || 0), twoXPairs: $("#pTwoX").checked ? [[1, 4], [2, 5]] : null, twoXForce: $("#pTwoX").checked, twoXKeep: [[2, 4]], otherFreqMove: $("#pOtherFreq").checked, balance: +$("#pBalance").value || 0, runsPerDay: runsPerDayOpt(), satMinCalls: $("#pSatMin").value === "" ? null : +$("#pSatMin").value, satOpen: $("#pSatMin").value !== "" && +$("#pSatMin").value > 0, coords };
+    if (MODE !== "all") { const rpd = curRunsPerDay(); if (MODE === "add") FLOW.codes.forEach(c => { const d = +c.trim()[0] % 7; rpd[d] = (rpd[d] || 0) + 1; });
+      P.runsPerDay = rpd; P.satMinCalls = null; P.satOpen = false; P.totalRuns = null; if (MODE === "keepdays") P.lockDays = true; }
+    P.mode = MODE;
     // current routes as driven today
     const cur = {}; for (const s of STOPS) (cur[s.route] = cur[s.route] || []).push(s);
     const current = Object.entries(cur).map(([r, x]) => { x.sort((a, b) => a.seq - b.seq); const L = x.map(s => s.loc); return { name: r, day: DIDX[x[0].route_day], stops: x.map(s => s.id), calls: x.length, dur: RouteOpt.routeCost(MX.dur, L), dist: RouteOpt.routeCost(MX.dist, L) }; });
     let runs;
     msg("Optimizing…"); await new Promise(r => setTimeout(r, 30));
-    if ($("#pKeepRoutes").checked) {
+    if (MODE === "order") {
       runs = Object.entries(cur).map(([r, x]) => { const L = [...new Set(x.map(s => s.loc))]; const Ml = [0, ...L].map(a => [0, ...L].map(b => MX.dur[a][b])); const ord = RouteCore.solveTSP(Ml); const locs = ord.map(k => L[k - 1]);
         return { name: r, day: DIDX[x[0].route_day], stops: locs.flatMap(l => x.filter(s => s.loc === l).sort((a, b) => a.seq - b.seq).map(s => s.id)) }; });
     } else {
       runs = RouteOpt.solve(calls, MX.dur, P).filter(r => r.stops.length);
       nameRuns(runs, coords);
+      if (MODE === "add") { const left = FLOW.codes.map(c => c.trim().toUpperCase()); for (const r of runs) if (r.fresh) { const k = left.findIndex(c => +c[0] % 7 === r.day % 7); if (k > -1) { r.name = left[k]; left.splice(k, 1); } } }
     }
     runs.forEach(r => { const L = r.stops.map(id => STOPS[id].loc); r.dur = RouteOpt.routeCost(MX.dur, L); r.dist = RouteOpt.routeCost(MX.dist, L); r.calls = r.stops.length; });
     RESULT = { runs, current, P, MX, coords, approx: MX.approx }; selRun = new Set(); viewOld = false; viewFreq = false;
@@ -1672,7 +1741,7 @@ function nameRuns(runs, coords) {
     const pts = r.stops.map(id => coords[STOPS[id].loc]); const lat = pts.reduce((s, p) => s + p[0], 0) / pts.length, lon = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     const q = (lat >= C0[0] ? "N" : "S") + (lon >= C0[1] ? "E" : "W");
     let name = (r.day || 7) + "C" + q, n = 2; while (taken.has(name)) name = (r.day || 7) + "C" + q[0] + n++;
-    r.name = name; taken.add(name);
+    r.name = name; r.fresh = true; taken.add(name);
   }
   runs.sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
 }
