@@ -245,8 +245,8 @@
     if (!keep || !D.list.some(a => a.id === D.cur)) { const t = D.list.find(a => a.service_date === today) || D.list.find(a => a.service_date > today) || D.list[D.list.length - 1]; D.cur = t ? t.id : null; }
     const fmt = s => s === today ? "Today" : s === addDays(today, 1) ? "Tomorrow" : new Date(s + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
     $("#drvTop").innerHTML = D.list.length ? `<div class="dchips">${D.list.map(a => `<button data-a="${a.id}" class="${a.id === D.cur ? "on" : ""}">${fmt(a.service_date)} · ${esc(a.runs ? a.runs.code : "")}</button>`).join("")}</div>` : "";
-    $("#drvTop").querySelectorAll("[data-a]").forEach(b => b.onclick = () => { D.cur = +b.dataset.a; loadDriver(true); });
-    if (!D.cur) { $("#drvBody").innerHTML = `<div class="dstop"><div class="nm">No runs assigned to you</div><p class="mut">When dispatch gives you a run it will show up here.</p><button class="b-skip" style="padding:10px 14px;border-radius:10px;border:0" id="drvRe">Refresh</button></div>`; $("#drvRe").onclick = () => loadDriver(); $("#drvMap").style.display = "none"; return; }
+    $("#drvTop").querySelectorAll("[data-a]").forEach(b => b.onclick = () => { D.cur = +b.dataset.a; D.fitted = false; loadDriver(true); });
+    if (!D.cur) { $("#drvBody").innerHTML = `<div class="dstop"><div class="nm">No runs assigned to you</div><p class="mut">When dispatch gives you a run it will show up here.</p><button class="b-skip" style="padding:10px 14px;border-radius:10px;border:0" id="drvRe">Refresh</button></div>`; $("#drvRe").onclick = () => loadDriver(); $("#drvHead").innerHTML = ""; $("#drvMap").style.display = "none"; return; }
     const a = D.list.find(x => x.id === D.cur);
     const rs = must(await sb.from("run_stops").select("seq,call_id,calls(id,customer_no,loc_no,name,description,raw_address,notes,freq,site_id,sites(lat,lon))").eq("run_id", a.run_id).order("seq"));
     const ev = must(await sb.from("stop_events").select("call_id,status,note,created_at").eq("assignment_id", a.id).order("created_at"));
@@ -272,6 +272,7 @@
     const units = D.stops.reduce((t, s) => t + s.calls.length, 0);
     let h = `<h2>Run ${esc(a.runs ? a.runs.code : "")}</h2><div class="mut">${when} · ${n} stops · ${units} units</div><div class="bar"><i style="width:${n ? Math.round(done / n * 100) : 0}%"></i></div><div class="mut">${done} of ${n} stops visited${a.started_at ? " · started " + hm(a.started_at) : ""}${a.finished_at ? " · finished " + hm(a.finished_at) : ""}</div>
       <div class="btns" style="display:flex;gap:8px;margin:12px 0">${!a.started_at ? `<button class="act" id="dStart" style="flex:1">Start run</button>` : !a.finished_at && next >= 0 ? `<button class="act" id="dFinish" style="flex:1;background:var(--brand2)">Finish run</button>` : ""}<button class="sec" id="dMapBtn" style="flex:1">${D.showMap ? "Hide map" : "Show map"}</button><button class="sec" id="dRe">Refresh</button></div>`;
+    $("#drvHead").innerHTML = h + (D.upd ? `<div class="mut" style="font-size:12px;margin-top:-4px">Updated ${D.upd}</div>` : ""); h = "";
     if (next >= 0) h += `<h3 style="margin:14px 0 8px">Next stop</h3>` + stopHtml(D.stops[next], next, true);
     else if (n) h += `<div class="dstop next"><div class="nm">That was the last stop 👍</div><div class="ad">Head back to the yard: 6025 90 Ave SE</div><div class="btns"><a class="b-nav" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=50.9705,-113.96" target="_blank" rel="noopener">Navigate to yard</a>${a.finished_at ? "" : '<button class="b-done" id="dFin2">Finish run</button>'}</div></div>`;
     h += `<p class="mut" style="font-size:13px;margin:10px 2px">Complete each stop in Truck Mentor as usual. This screen is for getting there: tap Navigate, then Next stop when you leave.</p><h3 style="margin:18px 0 8px">All stops</h3>` + D.stops.map((s, i) => i === next ? "" : stopHtml(s, i, false)).join("");
@@ -281,7 +282,7 @@
     if ($("#dFinish")) $("#dFinish").onclick = () => { if (D.stops.some(s => s.state === "todo") && !confirm("Some stops haven't been visited yet. Finish the run anyway?")) return; runState(a, "finish"); };
     if ($("#dFin2")) $("#dFin2").onclick = () => runState(a, "finish");
     $("#dMapBtn").onclick = () => { D.showMap = !D.showMap; renderDriver(a); };
-    $("#dRe").onclick = () => loadDriver(true);
+    $("#dRe").onclick = async () => { $("#dRe").textContent = "Refreshing…"; D.upd = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }); await loadDriver(true); };
     B.querySelectorAll("[data-done]").forEach(b => b.onclick = () => mark(a, D.stops[+b.dataset.done], "serviced"));
     B.querySelectorAll("[data-undo]").forEach(b => b.onclick = () => mark(a, D.stops[+b.dataset.undo], "arrived", "undo"));
     drawDriverMap(next);
@@ -301,7 +302,7 @@
       const col = s.state === "done" ? "#1f8a4c" : s.state === "skipped" ? "#c27c0e" : i === next ? "#ce343c" : "#004a80";
       L.marker([s.lat, s.lon], { icon: L.divIcon({ className: "", html: `<div style="background:${col};color:#fff;font-weight:800;border:2px solid #fff;border-radius:14px;padding:2px 7px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${i + 1}</div>`, iconSize: null }) })
         .bindPopup(`<b>${i + 1}. ${esc(s.calls[0].name)}</b><br>${esc(s.calls[0].raw_address)}<br><a href="${navUrl(s)}" target="_blank" rel="noopener">Navigate</a>`).addTo(D.layer); });
-    setTimeout(() => { D.map.invalidateSize(); if (pts.length) D.map.fitBounds(pts, { padding: [30, 30] }); }, 50);
+    setTimeout(() => { D.map.invalidateSize(); if (pts.length && !D.fitted) { D.map.fitBounds(pts, { padding: [30, 30] }); D.fitted = true; } }, 60);
   }
 
   window.Cloud = { sb, geoChanged, saveImport, pushSites, listImports, loadImport };
