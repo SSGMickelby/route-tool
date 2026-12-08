@@ -107,6 +107,7 @@ h4.subq{margin:16px 0 8px;font-size:13px;font-weight:800;color:var(--mut);text-t
 .codes{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.codes label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut);font-weight:700}.codes input{width:110px;font:inherit;font-weight:800;font-size:16px;text-transform:uppercase;padding:7px 9px;border:1.5px solid var(--line);border-radius:9px}.codes input.bad{border-color:var(--red)}
 body.nodaymove .dayonly{display:none!important}
 @media (max-width:1100px){.choices.three{grid-template-columns:1fr}}@media (max-width:700px){.choices.two{grid-template-columns:1fr}}
+.lockline{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--sel);font-size:13px;font-weight:600}
 </style><script>
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
@@ -213,11 +214,11 @@ body.nodaymove .dayonly{display:none!important}
 <select id="pCompact"><option value="0">No</option><option value="0.3" selected>Somewhat, recommended</option><option value="1">Strongly</option><option value="2">Very strongly</option></select></label>
 <label class="f dayonly" title="Calls close to each other get serviced on the same day, so a neighbourhood is done in one trip.">Neighbours on the same day
 <select id="pSameDay"><option value="0">Don't care</option><option value="5" selected>Yes, recommended</option><option value="10">Strongly</option></select></label>
-<label class="f dayonly" title="Whether calls should stay on the day they are on now. Set to 'Move freely' for the most efficient routes.">Moving calls to a new day
-<select id="pDayCost"><option value="0" selected>Move freely</option><option value="5">Only if it helps a bit</option><option value="15">Only if it helps a lot</option></select></label>
+<input type="hidden" id="pDayCost" value="0">
 </div>
 <h4 class="subq dayonly">Customer rules</h4>
 <div class="dayonly">
+<p class="lockline">🔒 Calls can always move to any day and any route, as long as the customer rules below are kept.</p>
 <label class="f" title="Customers who asked for specific days. Separate names with commas.">Major accounts that always keep their days<input id="pKeepCust" class="wide" value="Ward and Burke, City of Calgary, Town of Cochrane"></label>
 <div class="checks">
 <label class="chk"><input type="checkbox" id="pTwoX" checked><span><b>Twice-a-week calls go Mon + Thu or Tue + Fri.</b> Mon + Fri customers get moved to one of these, and Tue + Thu customers stay as they are.</span></label>
@@ -502,7 +503,7 @@ async function locate(c) {
 // build settings: trucks-per-day boxes, effort buttons, remember choices in this browser
 (function () {
   const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], box = $("#dayBoxes"), hid = $("#pRunsDay");
-  const ids = ["pMin", "pMax", "pSvc", "pShift", "pSatMin", "pBalance", "pCompact", "pSameDay", "pDayCost", "pRuns", "pIter", "pRunsDay"];
+  const ids = ["pMin", "pMax", "pSvc", "pShift", "pSatMin", "pBalance", "pCompact", "pSameDay", "pRuns", "pIter", "pRunsDay"];
   try { const sv = JSON.parse(localStorage.getItem("ssBuildV1") || "{}"); ids.forEach(id => { if (sv[id] != null && $("#" + id)) $("#" + id).value = sv[id]; }); } catch (e) {}
   const save = () => { const o = {}; ids.forEach(id => { o[id] = $("#" + id).value; }); localStorage.setItem("ssBuildV1", JSON.stringify(o)); };
   const vals = hid.value.split(/[ ,]+/);
@@ -569,7 +570,7 @@ $("#buildBtn").onclick = async () => {
     const MX = await matrix(coords, msg);
     const keepRx = keepCustRx(); localStorage.setItem("ssKeepCust", $("#pKeepCust").value);
     const calls = STOPS.map(s => ({ id: s.id, loc: s.loc, day: DIDX[s.route_day], pattern: s.days.map(d => DIDX[d]), freq: s.freq, customer: s.customer, route: s.route, keepDays: !!(keepRx && keepRx.test((s.name || "") + " " + (s.description || ""))) }));
-    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: false, dayChangeSec: 60 * (+$("#pDayCost").value || 0), compact: +$("#pCompact").value || 0, sameDaySec: 60 * (+$("#pSameDay").value || 0), twoXPairs: $("#pTwoX").checked ? [[1, 4], [2, 5]] : null, twoXForce: $("#pTwoX").checked, twoXKeep: [[2, 4]], otherFreqMove: $("#pOtherFreq").checked, balance: +$("#pBalance").value || 0, runsPerDay: runsPerDayOpt(), satMinCalls: $("#pSatMin").value === "" ? null : +$("#pSatMin").value, satOpen: $("#pSatMin").value !== "" && +$("#pSatMin").value > 0, coords };
+    const P = { minCalls: +$("#pMin").value, maxCalls: +$("#pMax").value, serviceSec: 60 * $("#pSvc").value, maxShiftSec: 3600 * $("#pShift").value, iterations: +$("#pIter").value, totalRuns: +$("#pRuns").value || null, lockDays: false, dayChangeSec: 0, compact: +$("#pCompact").value || 0, sameDaySec: 60 * (+$("#pSameDay").value || 0), twoXPairs: $("#pTwoX").checked ? [[1, 4], [2, 5]] : null, twoXForce: $("#pTwoX").checked, twoXKeep: [[2, 4]], otherFreqMove: $("#pOtherFreq").checked, balance: +$("#pBalance").value || 0, runsPerDay: runsPerDayOpt(), satMinCalls: $("#pSatMin").value === "" ? null : +$("#pSatMin").value, satOpen: $("#pSatMin").value !== "" && +$("#pSatMin").value > 0, coords };
     if (MODE !== "all") { const rpd = curRunsPerDay(); if (MODE === "add") FLOW.codes.forEach(c => { const d = +c.trim()[0] % 7; rpd[d] = (rpd[d] || 0) + 1; });
       P.runsPerDay = rpd; P.satMinCalls = null; P.satOpen = false; P.totalRuns = null; if (MODE === "keepdays") P.lockDays = true; }
     P.mode = MODE;
