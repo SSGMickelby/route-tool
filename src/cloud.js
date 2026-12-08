@@ -105,7 +105,7 @@
     if (e.target.id === "savePlan") savePlan();
     if (e.target.dataset && e.target.dataset.act) planAction(e.target.dataset.act, +e.target.dataset.id);
     if (e.target.matches && e.target.matches('header .steps button[data-s="plans"]')) loadPlans();
-    if (e.target.matches && e.target.matches('header .steps button[data-s="users"]')) loadUsers();
+    if (e.target.closest && e.target.closest('[data-s="users"]')) loadUsers();
     if (e.target.matches && e.target.matches('header .steps button[data-s="assign"]')) loadAssign().catch(er => { $("#asMsg").textContent = er.message; });
   });
   async function savePlan() {
