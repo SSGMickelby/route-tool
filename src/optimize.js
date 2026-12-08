@@ -95,7 +95,7 @@
       let p = 0;
       const minC = (r.day === 6 || r.day === 0) ? (opts.satMinCalls != null ? opts.satMinCalls : opts.satMinExempt ? 0 : opts.minCalls) : opts.minCalls;
       if (nCalls > opts.maxCalls) p += (nCalls - opts.maxCalls) * 3600;
-      if (nCalls < minC) p += (minC - nCalls) * 900;
+      if (nCalls < minC) { const sh = minC - nCalls; p += sh * 900 + sh * sh * 25; } // convex: a shortfall is shared out instead of left on one truck
       const shift = driveSec + nCalls * opts.serviceSec;
       if (shift > opts.maxShiftSec) p += (shift - opts.maxShiftSec) * 3;
       if (balT && opts.balance && r.day !== 6 && r.day !== 0) p += opts.balance * Math.abs(shift - balT); // even out day lengths

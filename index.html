@@ -116,11 +116,12 @@ body.nodaymove .dayonly{display:none!important}
 .tgl{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;user-select:none}.tgl input{position:absolute;opacity:0;pointer-events:none}.tgl i{position:relative;width:34px;height:20px;border-radius:10px;background:var(--track);border:1px solid var(--line);transition:background .15s}.tgl i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}.tgl input:checked+i{background:var(--brand);border-color:var(--brand)}.tgl input:checked+i::after{left:16px}.tgl input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
 .addrbar #prog{display:none;margin:14px 0 0}.ab-msg{font-size:13px;margin-top:8px}.ab-msg:empty{display:none}
 button.acc{display:block;white-space:nowrap;border-radius:8px}
+.warnline{display:block;margin:8px 0 0;padding:9px 12px;border-radius:10px;background:var(--movedbg);color:var(--ink);font-size:13px;font-weight:600;width:100%}
 </style><script>
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261208053008";
+  const BUILD = "20261208055429";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -867,7 +868,7 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
       let p = 0;
       const minC = (r.day === 6 || r.day === 0) ? (opts.satMinCalls != null ? opts.satMinCalls : opts.satMinExempt ? 0 : opts.minCalls) : opts.minCalls;
       if (nCalls > opts.maxCalls) p += (nCalls - opts.maxCalls) * 3600;
-      if (nCalls < minC) p += (minC - nCalls) * 900;
+      if (nCalls < minC) { const sh = minC - nCalls; p += sh * 900 + sh * sh * 25; } // convex: a shortfall is shared out instead of left on one truck
       const shift = driveSec + nCalls * opts.serviceSec;
       if (shift > opts.maxShiftSec) p += (shift - opts.maxShiftSec) * 3;
       if (balT && opts.balance && r.day !== 6 && r.day !== 0) p += opts.balance * Math.abs(shift - balT); // even out day lengths
@@ -1631,6 +1632,10 @@ async function locate(c) {
 const FLOW = Object.assign({ a: "", c: "", o: "", n: 1, codes: [] }, (() => { try { return JSON.parse(localStorage.getItem("ssFlowV1") || "{}"); } catch (e) { return {}; } })());
 const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function curRunsPerDay() { const seen = {}, o = {}; for (const s of STOPS) if (!seen[s.route]) { seen[s.route] = 1; const d = DIDX[s.route_day]; o[d] = (o[d] || 0) + 1; } return o; }
+function loadCheck(extra) { // calls per truck vs the minimum, for add / optimize modes
+  const n = curRunsCount() + (extra || 0), calls = STOPS.length, avg = n ? Math.round(calls / n) : 0, min = +$("#pMin").value || 0;
+  return n && avg < min ? `⚠️ ${calls} calls across ${n} trucks is only about ${avg} calls each, below your minimum of ${min}. Every truck will come in short. Use fewer trucks, or lower the minimum under Route Create Preferences.` : ""; }
+function curRunsCount() { return Object.values(curRunsPerDay()).reduce((a, b) => a + b, 0); }
 function curTrucksTxt() { const o = curRunsPerDay(), n = Object.values(o).reduce((a, b) => a + b, 0); if (!n) return "Upload routes first to see your current trucks.";
   return "You have " + n + " routes now: " + [1, 2, 3, 4, 5, 6, 0].filter(d => o[d]).map(d => DAYN[d] + " " + o[d]).join(", ") + "."; }
 function codeCheck(v, i, all) { v = v.trim().toUpperCase(); if (!v) return "type a code"; if (!/^[1-7]/.test(v)) return "start with the day number 1-6";
@@ -1644,10 +1649,10 @@ function flowRender() {
   const trucks = cr && FLOW.c === "all"; $("#cardTrucks").hidden = !trucks;
   const prefs = (cr && FLOW.c) || (op && FLOW.o && FLOW.o !== "order"); $("#cardPrefs").hidden = !prefs; $("#qnPrefs").textContent = trucks ? 4 : 3;
   document.body.classList.toggle("nodaymove", op && FLOW.o === "keepdays");
-  $("#curTrucks").textContent = curTrucksTxt();
+  $("#curTrucks").innerHTML = esc(curTrucksTxt()) + (FLOW.o && FLOW.o !== "order" && loadCheck(0) ? `<span class="warnline">${esc(loadCheck(0))}</span>` : "");
   if (cr && FLOW.c === "add") {
     $("#addN").value = FLOW.n; const box = $("#addCodes"); FLOW.codes = FLOW.codes.slice(0, FLOW.n); while (FLOW.codes.length < FLOW.n) FLOW.codes.push("");
-    box.innerHTML = FLOW.codes.map((c, i) => `<label>New route ${i + 1}<input data-ci="${i}" value="${esc(c)}" placeholder="e.g. 2CNE2" maxlength="8"><span class="cday"></span></label>`).join("") + `<p class="mut" style="font-size:13px;width:100%;margin:2px 0 0">${esc(curTrucksTxt())}</p>`;
+    box.innerHTML = FLOW.codes.map((c, i) => `<label>New route ${i + 1}<input data-ci="${i}" value="${esc(c)}" placeholder="e.g. 2CNE2" maxlength="8"><span class="cday"></span></label>`).join("") + `<p class="mut" style="font-size:13px;width:100%;margin:2px 0 0">${esc(curTrucksTxt())}</p>` + (loadCheck(FLOW.n) ? `<p class="warnline">${esc(loadCheck(FLOW.n))}</p>` : "");
     const mark = () => box.querySelectorAll("input").forEach(el => { const i = +el.dataset.ci, err = el.value ? codeCheck(el.value, i, FLOW.codes) : ""; el.classList.toggle("bad", !!err);
       el.nextElementSibling.textContent = err || (el.value ? DAYN[+el.value.trim()[0] % 7] : ""); el.nextElementSibling.style.color = err ? "var(--red)" : ""; });
     box.querySelectorAll("input").forEach(el => el.oninput = () => { FLOW.codes[+el.dataset.ci] = el.value.toUpperCase(); localStorage.setItem("ssFlowV1", JSON.stringify(FLOW)); mark(); }); mark();
@@ -1659,6 +1664,7 @@ $("#modeA").onclick = e => { const b = e.target.closest("button"); if (b) { FLOW
 $("#modeCreate").onclick = e => { const b = e.target.closest("button"); if (b) { FLOW.c = b.dataset.v; flowRender(); } };
 $("#modeOpt").onclick = e => { const b = e.target.closest("button"); if (b) { FLOW.o = b.dataset.v; flowRender(); } };
 $("#addN").onchange = () => { FLOW.n = +$("#addN").value; flowRender(); };
+$("#pMin").addEventListener("change", flowRender);
 document.querySelector('.stepbar button[data-s="build"]').addEventListener("click", flowRender); document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-s="build"]')) flowRender(); });
 flowRender();
 if (localStorage.getItem("ssKeepCust") != null) $("#pKeepCust").value = localStorage.getItem("ssKeepCust");
