@@ -18,6 +18,15 @@ header .divs{display:flex;gap:4px;background:rgba(255,255,255,.14);padding:4px;b
 header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}header h1 small{display:block;font-size:11px;font-weight:600;opacity:.8;letter-spacing:1.5px;text-transform:uppercase}header .steps{display:flex;gap:4px;flex-wrap:wrap;background:rgba(0,0,0,.18);padding:4px;border-radius:12px}
 header button{background:transparent;color:#fff;border:0;border-radius:9px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}header button:hover{background:rgba(255,255,255,.14)}#themeBtn,#signOut{border:1px solid rgba(255,255,255,.35)}
 header button.on{background:#fff;color:var(--brand2);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#drv{display:none;max-width:720px;margin:0 auto;padding:14px 14px 80px}body.driver main,body.driver header .divs,body.driver header .steps,body.driver #themeBtn{display:none!important}body.driver #drv{display:block}
+#drv .dchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}#drv .dchips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 12px;font:inherit;font-size:14px}#drv .dchips button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+#drv h2{margin:4px 0 2px}#drv .bar{height:10px;background:var(--track);border-radius:6px;overflow:hidden;margin:8px 0}#drv .bar i{display:block;height:100%;background:var(--good)}
+.dstop{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;box-shadow:var(--shadow)}.dstop.next{border:2px solid var(--accent)}.dstop.done{opacity:.55}.dstop.skipped{opacity:.7;border-left:6px solid var(--approx)}
+.dstop .num{display:inline-block;min-width:30px;padding:2px 8px;border-radius:14px;background:var(--brand2);color:#fff;font-weight:800;text-align:center;margin-right:6px}
+.dstop .nm{font-weight:800;font-size:17px}.dstop .ad{font-size:15px;margin:3px 0}.dstop .un{font-size:13px;color:var(--mut)}.dstop .nt{font-size:13px;background:var(--movedbg);border-radius:8px;padding:6px 8px;margin-top:6px}
+.dstop .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.dstop .btns a,.dstop .btns button{flex:1;min-width:90px;text-align:center;text-decoration:none;border:0;border-radius:10px;padding:13px 10px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.dstop .btns a.b-nav,.dstop .btns a.b-nav:visited{background:var(--accent);color:#fff}.b-done{background:var(--good);color:#fff}.b-skip{background:var(--track);color:var(--ink)}
+#drvMap{height:360px;border-radius:14px;margin-top:12px;display:none}
 main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:calc(100vh - 66px)}
 #left{overflow:auto;padding:20px 22px}#map{height:100%}
 section{display:none}section.on{display:block}
@@ -62,7 +71,7 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
 <p id="lgMsg" class="mut" style="font-size:13px"></p></div></div>
 <header><h1><small>Super Save</small>Route Builder</h1>
 <div class="divs" id="divs"><button data-div="toilet" class="on">Toilet routing</button><button data-div="frontend">Front end routing</button><button data-div="propane">Propane routing</button></div>
-<div class="steps" id="toiletSteps"><button data-s="load" class="on">① Upload</button><button data-s="addr">② Addresses</button><button data-s="build">③ Build</button><button data-s="out">④ Results</button><button data-s="plans">Saved plans</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="themeBtn" title="Switch light / dark">☀︎ Light</button><button id="signOut" style="display:none">Sign out</button></header>
+<div class="steps" id="toiletSteps"><button data-s="load" class="on">① Upload</button><button data-s="addr">② Addresses</button><button data-s="build">③ Build</button><button data-s="out">④ Results</button><button data-s="plans">Saved plans</button><button data-s="assign">Drivers</button><button data-s="users" id="usersTab" style="display:none">Users</button></div><span id="who" style="margin-left:auto;font-size:13px"></span><button id="themeBtn" title="Switch light / dark">☀︎ Light</button><button id="signOut" style="display:none">Sign out</button></header>
 <main><div id="left">
 <section id="load" class="on"><h2>Upload your routes</h2><p class="mut lead">Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.</p>
 <div class="drop" id="drop"><div style="font-size:34px">📂</div><p><b>Drop route files here</b><br><span class="mut">one .txt per route, e.g. 1CNE.txt</span></p><input type="file" id="files" multiple accept=".txt"></div>
@@ -132,8 +141,16 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
 <div id="routes"></div></section>
 <section id="plans"><h2>Saved plans</h2><p class="mut">Every saved plan keeps each call's original route and seq #. The active plan is the one drivers will get once the driver app is turned on.</p><div class="card" style="padding:0"><table id="plansTbl"></table></div></section>
 <section id="divSoon"><h2 id="divSoonT">Coming soon</h2><div class="card"><p class="lead" id="divSoonP"></p><p class="mut">Toilet routing is unchanged. Switch back to it with the button at the top.</p></div></section>
+<section id="assign"><h2>Assign drivers</h2><p class="mut">Pick a day, then pick a driver for each run of the active plan. Drivers only see the runs you give them here, from yesterday up to 14 days ahead.</p>
+<div class="card"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><label class="f">Day <input type="date" id="asDate"></label>
+<label class="chk" style="margin:0"><input type="checkbox" id="asRepeat"><span>Also give the same drivers this weekday for the next 3 weeks</span></label>
+<button class="act" id="asSave">Save drivers</button><span id="asMsg" class="mut"></span></div></div>
+<div class="card" style="padding:0"><table id="asTbl"></table></div>
+<p class="mut" style="font-size:13px">To add a driver: invite them in Supabase, then set their role to <b>driver</b> and turn them on in Users.</p></section>
 <section id="users"><h2>Users</h2><p class="mut">New sign-ups can't see anything until you turn them on here. Drivers will only matter once the driver app is added.</p><div class="card" style="padding:0"><table id="usersTbl"></table></div></section>
 </div><div id="map"></div></main>
+<div id="drv"><div id="drvTop"></div><div id="drvBody"></div><div id="drvMap"></div></div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>/*CORE*/</script>
 <script>/*GEO*/</script>

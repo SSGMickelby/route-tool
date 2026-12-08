@@ -19,7 +19,7 @@
   $("#signOut").onclick = () => sb.auth.signOut();
   sb.auth.onAuthStateChange(async (ev, session) => {
     if (ev === "PASSWORD_RECOVERY") { const p = prompt("Set your password (at least 12 characters):"); if (p) { const { error } = await sb.auth.updateUser({ password: p }); alert(error ? error.message : "Password changed."); } }
-    if (!session) { me = null; $("#login").style.display = "flex"; $("#signOut").style.display = "none"; $("#who").textContent = ""; return; }
+    if (!session) { me = null; document.body.classList.remove("driver"); $("#login").style.display = "flex"; $("#signOut").style.display = "none"; $("#who").textContent = ""; return; }
     if (me && me.id === session.user.id) return;
     me = session.user;
     if (INVITED && !sessionStorage.getItem("pwSet")) { let p = ""; while (p !== null && p.length < 12) p = prompt("Welcome! Choose a password (at least 12 characters):");
@@ -29,10 +29,8 @@
 
   async function start() {
     const prof = (await sb.from("profiles").select("full_name, role, active").eq("id", me.id).maybeSingle()).data;
-    if (!prof || !prof.active || prof.role === "driver") {
-      msg(prof && prof.role === "driver" ? "Driver accounts can't use the route builder." : "Your account is waiting for the admin to turn it on.");
-      $("#login").style.display = "flex"; return;
-    }
+    if (!prof || !prof.active) { msg("Your account is waiting for the admin to turn it on."); $("#login").style.display = "flex"; return; }
+    if (prof.role === "driver") { role = "driver"; return startDriver(prof); }
     role = prof.role; $("#login").style.display = "none"; $("#signOut").style.display = "";
     $("#who").textContent = (prof.full_name || me.email) + " · " + role; $("#usersTab").style.display = role === "admin" ? "" : "none";
     await whenApp(); await pullSites(); listImports().catch(() => {});
@@ -106,6 +104,7 @@
     if (e.target.dataset && e.target.dataset.act) planAction(e.target.dataset.act, +e.target.dataset.id);
     if (e.target.matches && e.target.matches('header .steps button[data-s="plans"]')) loadPlans();
     if (e.target.matches && e.target.matches('header .steps button[data-s="users"]')) loadUsers();
+    if (e.target.matches && e.target.matches('header .steps button[data-s="assign"]')) loadAssign().catch(er => { $("#asMsg").textContent = er.message; });
   });
   async function savePlan() {
     const R = APP.RESULT, out = t => $("#planMsg").textContent = t;
@@ -182,6 +181,125 @@
     $("#usersTbl").querySelectorAll("[data-uid]").forEach(el => el.onchange = async () => {
       const v = el.dataset.f === "active" ? el.checked : el.value;
       const { error } = await sb.from("profiles").update({ [el.dataset.f]: v }).eq("id", el.dataset.uid); if (error) { alert(error.message); loadUsers(); } });
+  }
+
+
+  // ---------- driver assignments (dispatcher) ----------
+  const DNAME = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const ymd = d => d.toLocaleDateString("en-CA", { timeZone: "America/Edmonton" });
+  const todayYMD = () => ymd(new Date());
+  const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const dowOf = s => new Date(s + "T12:00:00").getDay();
+  const hm = t => t ? new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+  let AS = null;
+  $("#asDate").onchange = () => loadAssign();
+  async function loadAssign() {
+    if (!$("#asDate").value) $("#asDate").value = todayYMD();
+    const date = $("#asDate").value, wd = dowOf(date) || 7; $("#asMsg").textContent = "";
+    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).maybeSingle()).data;
+    if (!plan) { $("#asTbl").innerHTML = `<tr><td style="padding:14px">No active plan yet. Open <b>Saved plans</b> and click <b>Make active</b> on the plan the drivers should run.</td></tr>`; AS = null; return; }
+    const runs = must(await sb.from("runs").select("id,code,day").eq("plan_id", plan.id).eq("day", wd).order("code"));
+    const people = must(await sb.from("profiles").select("id,full_name,role,active").eq("active", true).order("full_name"));
+    const ids = runs.map(r => r.id);
+    const asg = ids.length ? must(await sb.from("run_assignments").select("id,run_id,driver_id,started_at,finished_at").eq("service_date", date).in("run_id", ids)) : [];
+    const stops = ids.length ? must(await sb.from("run_stops").select("run_id").in("run_id", ids)) : [];
+    const ev = asg.length ? must(await sb.from("stop_events").select("assignment_id,call_id,status,created_at").in("assignment_id", asg.map(a => a.id)).order("created_at")) : [];
+    const last = {}; ev.forEach(e => { last[e.assignment_id + "|" + e.call_id] = e.status; });
+    const doneOf = a => Object.entries(last).filter(([k, v]) => k.startsWith(a.id + "|") && (v === "serviced" || v === "skipped")).length;
+    const drivers = people.filter(p => p.role === "driver").concat(people.filter(p => p.role !== "driver"));
+    AS = { date, runs, asg };
+    $("#asTbl").innerHTML = `<tr><th>Run</th><th>Calls</th><th>Driver</th><th>Progress</th></tr>` + (runs.length ? runs.map(r => {
+      const a = asg.find(x => x.run_id === r.id), n = stops.filter(s => s.run_id === r.id).length;
+      const prog = !a ? "" : a.finished_at ? `Finished ${hm(a.finished_at)} · ${doneOf(a)} of ${n} done` : a.started_at ? `Started ${hm(a.started_at)} · ${doneOf(a)} of ${n} done` : "Not started";
+      return `<tr><td><b>${esc(r.code)}</b></td><td class="n">${n}</td><td><select data-run="${r.id}"><option value="">— nobody —</option>${drivers.map(p => `<option value="${p.id}" ${a && a.driver_id === p.id ? "selected" : ""}>${esc(p.full_name)}${p.role === "driver" ? "" : " (" + p.role + ")"}</option>`).join("")}</select></td><td class="mut">${prog}</td></tr>`;
+    }).join("") : `<tr><td colspan="4" style="padding:14px">The active plan (${esc(plan.name)}) has no runs on ${DNAME[dowOf(date)]}.</td></tr>`);
+  }
+  $("#asSave").onclick = async () => {
+    if (!AS) return; const btn = $("#asSave"); btn.disabled = true; $("#asMsg").textContent = "Saving…";
+    try {
+      const dates = [AS.date].concat($("#asRepeat").checked ? [7, 14, 21].map(n => addDays(AS.date, n)) : []);
+      for (const sel of document.querySelectorAll("#asTbl select[data-run]")) {
+        const run_id = +sel.dataset.run;
+        for (const d of dates) {
+          if (sel.value) must(await sb.from("run_assignments").upsert({ run_id, service_date: d, driver_id: sel.value }, { onConflict: "run_id,service_date" }));
+          else must(await sb.from("run_assignments").delete().eq("run_id", run_id).eq("service_date", d).is("started_at", null));
+        }
+      }
+      await loadAssign(); $("#asMsg").textContent = "Saved for " + dates.length + (dates.length > 1 ? " days." : " day.");
+    } catch (e) { $("#asMsg").textContent = "Couldn't save: " + e.message; }
+    btn.disabled = false;
+  };
+
+  // ---------- driver screen: only the driver's own assigned runs (enforced by row-level security) ----------
+  let D = { prof: null, list: [], cur: null, stops: [], last: {}, map: null, showMap: false };
+  async function startDriver(prof) {
+    D.prof = prof; document.body.classList.add("driver"); document.querySelector("header h1").lastChild.textContent = "My runs"; $("#login").style.display = "none"; $("#signOut").style.display = "";
+    $("#who").textContent = (prof.full_name || me.email) + " · driver";
+    await whenApp().catch(() => {}); await loadDriver();
+  }
+  async function loadDriver(keep) {
+    D.list = must(await sb.from("run_assignments").select("id,run_id,service_date,started_at,finished_at,runs(code,day)").order("service_date"));
+    const today = todayYMD();
+    if (!keep || !D.list.some(a => a.id === D.cur)) { const t = D.list.find(a => a.service_date === today) || D.list.find(a => a.service_date > today) || D.list[D.list.length - 1]; D.cur = t ? t.id : null; }
+    const fmt = s => s === today ? "Today" : s === addDays(today, 1) ? "Tomorrow" : new Date(s + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    $("#drvTop").innerHTML = D.list.length ? `<div class="dchips">${D.list.map(a => `<button data-a="${a.id}" class="${a.id === D.cur ? "on" : ""}">${fmt(a.service_date)} · ${esc(a.runs ? a.runs.code : "")}</button>`).join("")}</div>` : "";
+    $("#drvTop").querySelectorAll("[data-a]").forEach(b => b.onclick = () => { D.cur = +b.dataset.a; loadDriver(true); });
+    if (!D.cur) { $("#drvBody").innerHTML = `<div class="dstop"><div class="nm">No runs assigned to you</div><p class="mut">When dispatch gives you a run it will show up here.</p><button class="b-skip" style="padding:10px 14px;border-radius:10px;border:0" id="drvRe">Refresh</button></div>`; $("#drvRe").onclick = () => loadDriver(); $("#drvMap").style.display = "none"; return; }
+    const a = D.list.find(x => x.id === D.cur);
+    const rs = must(await sb.from("run_stops").select("seq,call_id,calls(id,customer_no,loc_no,name,description,raw_address,notes,freq,site_id,sites(lat,lon))").eq("run_id", a.run_id).order("seq"));
+    const ev = must(await sb.from("stop_events").select("call_id,status,note,created_at").eq("assignment_id", a.id).order("created_at"));
+    D.last = {}; ev.forEach(e => { D.last[e.call_id] = e; });
+    D.stops = []; rs.forEach(r => { const c = r.calls; if (!c) return; const key = c.site_id || c.raw_address; const p = D.stops[D.stops.length - 1];
+      if (p && p.key === key) p.calls.push(c); else D.stops.push({ key, calls: [c], lat: c.sites && c.sites.lat, lon: c.sites && c.sites.lon }); });
+    D.stops.forEach(st => { const s = st.calls.map(c => (D.last[c.id] || {}).status); st.state = s.every(x => x === "serviced") ? "done" : s.every(x => x === "serviced" || x === "skipped") ? "skipped" : "todo"; });
+    renderDriver(a);
+  }
+  function navUrl(st) { const c = st.calls[0]; return "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + (st.lat != null ? st.lat + "," + st.lon : encodeURIComponent(c.raw_address || "")); }
+  function stopHtml(st, i, isNext) {
+    const c = st.calls[0], names = [...new Set(st.calls.map(x => x.name))];
+    const notes = [...new Set(st.calls.map(x => [x.description, x.notes].filter(Boolean).join(" · ")).filter(Boolean))];
+    const tag = st.state === "done" ? ' <span class="chip Good">done</span>' : st.state === "skipped" ? ' <span class="chip Approx">skipped</span>' : "";
+    return `<div class="dstop ${isNext ? "next" : ""} ${st.state}" data-i="${i}"><div class="nm"><span class="num">${i + 1}</span>${esc(names.join(" / "))}${tag}</div>
+      <div class="ad">${esc(c.raw_address)}</div><div class="un">${st.calls.length} unit${st.calls.length > 1 ? "s" : ""}: ${st.calls.map(x => "Loc " + esc(x.loc_no) + (x.freq && x.freq !== "W" ? " (" + esc(x.freq) + ")" : "")).join(", ")} · Cust ${esc(c.customer_no)}</div>
+      ${notes.length ? `<div class="nt">${notes.map(esc).join("<br>")}</div>` : ""}
+      <div class="btns"><a class="b-nav" href="${navUrl(st)}" target="_blank" rel="noopener">Navigate</a>${st.state === "todo" ? `<button class="b-done" data-done="${i}">Done</button><button class="b-skip" data-skip="${i}">Skip</button>` : `<button class="b-skip" data-undo="${i}">Undo</button>`}</div></div>`;
+  }
+  function renderDriver(a) {
+    const n = D.stops.length, done = D.stops.filter(s => s.state !== "todo").length, next = D.stops.findIndex(s => s.state === "todo");
+    const when = new Date(a.service_date + "T12:00:00").toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    const units = D.stops.reduce((t, s) => t + s.calls.length, 0);
+    let h = `<h2>Run ${esc(a.runs ? a.runs.code : "")}</h2><div class="mut">${when} · ${n} stops · ${units} units</div><div class="bar"><i style="width:${n ? Math.round(done / n * 100) : 0}%"></i></div><div class="mut">${done} of ${n} stops done${a.started_at ? " · started " + hm(a.started_at) : ""}${a.finished_at ? " · finished " + hm(a.finished_at) : ""}</div>
+      <div class="btns" style="display:flex;gap:8px;margin:12px 0">${!a.started_at ? `<button class="act" id="dStart" style="flex:1">Start run</button>` : !a.finished_at ? `<button class="act" id="dFinish" style="flex:1;background:var(--brand2)">Finish run</button>` : ""}<button class="sec" id="dMapBtn" style="flex:1">${D.showMap ? "Hide map" : "Show map"}</button><button class="sec" id="dRe">Refresh</button></div>`;
+    if (next >= 0) h += `<h3 style="margin:14px 0 8px">Next stop</h3>` + stopHtml(D.stops[next], next, true);
+    else if (n) h += `<div class="dstop"><div class="nm">All stops done 👍</div>${a.finished_at ? "" : '<p class="mut">Tap Finish run when you are back at the yard.</p>'}</div>`;
+    h += `<h3 style="margin:18px 0 8px">All stops</h3>` + D.stops.map((s, i) => i === next ? "" : stopHtml(s, i, false)).join("");
+    $("#drvBody").innerHTML = h;
+    const B = $("#drvBody");
+    if ($("#dStart")) $("#dStart").onclick = () => runState(a, "start");
+    if ($("#dFinish")) $("#dFinish").onclick = () => { if (D.stops.some(s => s.state === "todo") && !confirm("Some stops aren't done yet. Finish the run anyway?")) return; runState(a, "finish"); };
+    $("#dMapBtn").onclick = () => { D.showMap = !D.showMap; renderDriver(a); };
+    $("#dRe").onclick = () => loadDriver(true);
+    B.querySelectorAll("[data-done]").forEach(b => b.onclick = () => mark(a, D.stops[+b.dataset.done], "serviced"));
+    B.querySelectorAll("[data-skip]").forEach(b => b.onclick = () => { const why = prompt("Why are you skipping this stop? (locked gate, unit missing, no access…)"); if (why === null) return; mark(a, D.stops[+b.dataset.skip], "skipped", why); });
+    B.querySelectorAll("[data-undo]").forEach(b => b.onclick = () => mark(a, D.stops[+b.dataset.undo], "arrived", "undo"));
+    drawDriverMap(next);
+  }
+  async function runState(a, act) { try { must(await sb.rpc("driver_run_state", { p_assignment: a.id, p_action: act })); } catch (e) { alert("Couldn't update the run: " + e.message); } loadDriver(true); }
+  async function mark(a, st, status, note) {
+    try { if (!a.started_at && status === "serviced") must(await sb.rpc("driver_run_state", { p_assignment: a.id, p_action: "start" }));
+      must(await sb.from("stop_events").insert(st.calls.map(c => ({ assignment_id: a.id, call_id: c.id, status, note: note || null })))); }
+    catch (e) { alert("Couldn't save: " + e.message); }
+    await loadDriver(true); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function drawDriverMap(next) {
+    const el = $("#drvMap"); el.style.display = D.showMap ? "block" : "none"; if (!D.showMap || !window.L) return;
+    if (!D.map) { D.map = L.map(el); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(D.map); D.layer = L.layerGroup().addTo(D.map); }
+    D.layer.clearLayers(); const pts = [];
+    D.stops.forEach((s, i) => { if (s.lat == null) return; pts.push([s.lat, s.lon]);
+      const col = s.state === "done" ? "#1f8a4c" : s.state === "skipped" ? "#c27c0e" : i === next ? "#ce343c" : "#004a80";
+      L.marker([s.lat, s.lon], { icon: L.divIcon({ className: "", html: `<div style="background:${col};color:#fff;font-weight:800;border:2px solid #fff;border-radius:14px;padding:2px 7px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${i + 1}</div>`, iconSize: null }) })
+        .bindPopup(`<b>${i + 1}. ${esc(s.calls[0].name)}</b><br>${esc(s.calls[0].raw_address)}<br><a href="${navUrl(s)}" target="_blank" rel="noopener">Navigate</a>`).addTo(D.layer); });
+    setTimeout(() => { D.map.invalidateSize(); if (pts.length) D.map.fitBounds(pts, { padding: [30, 30] }); }, 50);
   }
 
   window.Cloud = { sb, geoChanged, saveImport, pushSites, listImports, loadImport };
