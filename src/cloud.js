@@ -316,12 +316,43 @@
     const el = $("#drvMap"); el.style.display = D.showMap ? "block" : "none"; if (!D.showMap || !window.L) return;
     if (!D.map) { D.map = L.map(el); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(D.map); D.layer = L.layerGroup().addTo(D.map); }
     D.layer.clearLayers(); const pts = [];
+    drawRouteLine(next);
     D.stops.forEach((s, i) => { if (s.lat == null) return; pts.push([s.lat, s.lon]);
       const col = s.state === "done" ? "#1f8a4c" : s.state === "skipped" ? "#c27c0e" : i === next ? "#ce343c" : "#004a80";
       L.marker([s.lat, s.lon], { icon: L.divIcon({ className: "", html: `<div style="background:${col};color:#fff;font-weight:800;border:2px solid #fff;border-radius:14px;padding:2px 7px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${i + 1}</div>`, iconSize: null }) })
         .bindPopup(`<b>${i + 1}. ${esc(s.calls[0].name)}</b><br>${esc(s.calls[0].raw_address)}<br>${s.calls.length} unit${s.calls.length > 1 ? "s" : ""}${s.state !== "todo" ? " · visited" : ""}<br><a class="b-nav" style="display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;color:#fff;text-decoration:none" href="${navUrl(s)}" target="_blank" rel="noopener" data-go="${i}">${i === next || s.state !== "todo" ? "Navigate" : "Navigate here"}</a>`).addTo(D.layer); });
     if (!D.mapClick) { D.mapClick = true; D.map.on("popupopen", e => { const pe = e.popup.getElement(); pe && pe.querySelectorAll("[data-go]").forEach(g => g.addEventListener("click", () => D.go && D.go(+g.dataset.go))); }); }
     setTimeout(() => { D.map.invalidateSize(); if (pts.length && !D.fitted) { D.map.fitBounds(pts, { padding: [30, 30] }); D.fitted = true; } }, 60);
+  }
+
+  // the day's route in stop order: road path from the yard through every stop and back (free OSRM routing; straight lines if it fails)
+  const YARD_LL = [50.9705, -113.96];
+  function drawRouteLine(next) {
+    if (!D.rlayer) D.rlayer = L.layerGroup().addTo(D.map);
+    const wp = [YARD_LL, ...D.stops.map(s => s.lat == null ? null : [s.lat, s.lon]), YARD_LL];
+    const key = wp.map(p => p ? p.join() : "x").join(";");
+    const paint = legs => {
+      D.rlayer.clearLayers();
+      L.marker(YARD_LL, { icon: L.divIcon({ className: "", html: '<div style="background:#ce343c;color:#fff;font-weight:800;border:2px solid #fff;border-radius:6px;padding:2px 6px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.4)">YARD</div>', iconSize: null }) }).addTo(D.rlayer);
+      legs.forEach((ln, k) => { if (!ln || ln.length < 2) return; // leg k ends at stop k (last leg ends at the yard)
+        const st = D.stops[k], done = st && st.state !== "todo", isNext = k === next;
+        const style = done ? { color: "#8a94a3", weight: 4, opacity: .7, dashArray: "6 8" } : isNext ? { color: "#ce343c", weight: 7, opacity: .95 } : !st ? { color: "#0068b3", weight: 4, opacity: .6, dashArray: "4 6" } : { color: "#0068b3", weight: 5, opacity: .85 };
+        L.polyline(ln, Object.assign({ interactive: false }, style)).addTo(D.rlayer); });
+    };
+    const straight = () => { const legs = []; let prev = wp[0]; for (let k = 1; k < wp.length; k++) { if (!wp[k]) { legs.push(null); continue; } legs.push([prev, wp[k]]); prev = wp[k]; } return legs; };
+    if (D.route && D.route.key === key) return paint(D.route.legs);
+    paint(straight());
+    const real = wp.filter(Boolean);
+    fetch("https://router.project-osrm.org/route/v1/driving/" + real.map(p => p[1].toFixed(5) + "," + p[0].toFixed(5)).join(";") + "?overview=full&geometries=geojson")
+      .then(r => r.json()).then(j => {
+        if (j.code !== "Ok") return;
+        const line = j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), snap = j.waypoints.map(w => [w.location[1], w.location[0]]);
+        const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2; let from = 0; const cut = [0];
+        for (let w = 1; w < snap.length; w++) { let best = from, bd = Infinity; for (let i = from; i < line.length; i++) { const d = d2(line[i], snap[w]); if (d < bd) { bd = d; best = i; } if (bd < 1e-10) break; } cut.push(best); from = best; }
+        const realLegs = []; for (let w = 1; w < cut.length; w++) realLegs.push(line.slice(cut[w - 1], cut[w] + 1));
+        const legs = []; let r = 0; for (let k = 1; k < wp.length; k++) legs.push(wp[k] ? realLegs[r++] : null);
+        D.route = { key, legs }; if (D.showMap) paint(legs);
+      }).catch(() => {});
   }
 
   window.Cloud = { sb, geoChanged, saveImport, pushSites, listImports, loadImport };
