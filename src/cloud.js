@@ -273,7 +273,7 @@
         <a class="b-navico" href="${navUrl(st)}" target="_blank" rel="noopener" data-go="${i}" aria-label="Navigate with Google Maps">${PIN}<span>Navigate</span></a></div>
         <div class="btns"><button class="b-done" data-done="${i}" style="flex:1 1 100%">Next stop ➜</button></div></div>`;
     return `<div class="dstop ${isNext ? "next" : ""} ${st.state}" data-i="${i}">${info}
-      <div class="btns"><a class="b-nav" href="${navUrl(st)}" target="_blank" rel="noopener" data-go="${i}">${isNext || st.state !== "todo" ? "Navigate" : "Navigate here instead"}</a>${st.state === "todo" ? "" : `<button class="b-skip" data-undo="${i}">Back</button>`}</div></div>`;
+      <div class="btns"><a class="b-nav" href="${navUrl(st)}" target="_blank" rel="noopener" data-go="${i}">${isNext || st.state !== "todo" ? "Navigate" : "Navigate here instead"}</a>${st.state === "todo" ? "" : `<button class="b-skip" data-undo="${i}">↩ Bring back</button>`}</div></div>`;
   }
   const PIN = `<svg viewBox="0 0 24 34" width="44" height="62" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.6 12 34 12 34s12-13.4 12-22.1C24 5.3 18.6 0 12 0z" fill="#ea4335"/><path d="M12 0C5.4 0 0 5.3 0 11.9c0 2.3.8 4.8 2 7.2L12 6.5V0z" fill="#4285f4"/><path d="M2 19.1C5.3 25.6 12 34 12 34V17.5L2 19.1z" fill="#34a853"/><path d="M22 19.1L12 17.5V34s6.7-8.4 10-14.9z" fill="#fbbc04" opacity=".9"/><circle cx="12" cy="11.9" r="4.6" fill="#fff"/></svg>`;
   function renderDriver(a) {
@@ -285,6 +285,8 @@
     let h = `<h2>Run ${esc(a.runs ? a.runs.code : "")}</h2><div class="mut">${when} · ${n} stops · ${units} units</div><div class="bar"><i style="width:${n ? Math.round(done / n * 100) : 0}%"></i></div><div class="mut">${done} of ${n} stops visited${a.started_at ? " · started " + hm(a.started_at) : ""}${a.finished_at ? " · finished " + hm(a.finished_at) : ""}</div>
       <div class="btns" style="display:flex;gap:8px;margin:12px 0">${!a.started_at ? `<button class="act" id="dStart" style="flex:1">Start run</button>` : !a.finished_at && next >= 0 ? `<button class="act" id="dFinish" style="flex:1;background:var(--brand2)">Finish run</button>` : ""}<button class="sec" id="dMapBtn" style="flex:1">${D.showMap ? "Hide map" : "Show map"}</button><button class="sec" id="dRe">Refresh</button></div>`;
     $("#drvHead").innerHTML = h + (D.upd ? `<div class="mut" style="font-size:12px;margin-top:-4px">Updated ${D.upd}</div>` : ""); h = "";
+    const ld = D.lastDone != null ? D.stops.findIndex(s => s.key === D.lastDone && s.state !== "todo") : -1;
+    if (ld >= 0) h += `<div class="undobar"><span>Stop ${ld + 1} (${esc(D.stops[ld].calls[0].name)}) cleared.</span><button data-undo="${ld}">↩ Undo</button></div>`;
     if (next >= 0) h += `<h3 style="margin:14px 0 8px">${pi >= 0 ? "Your chosen stop" : "Next stop"}</h3>` + stopHtml(D.stops[next], next, true);
     else if (n) h += `<div class="dstop next"><div class="nm">That was the last stop 👍</div><div class="ad">Head back to the yard: 6025 90 Ave SE</div><div class="btns"><a class="b-nav" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=50.9705,-113.96" target="_blank" rel="noopener">Navigate to yard</a>${a.finished_at ? "" : '<button class="b-done" id="dFin2">Finish run</button>'}</div></div>`;
     h += `<p class="mut" style="font-size:13px;margin:10px 2px">Complete each stop in Truck Mentor as usual. This screen is for getting there: tap Navigate, then Next stop when you leave. To go somewhere else first, tap that stop on the map or in the list and choose Navigate here.</p><h3 style="margin:18px 0 8px">All stops</h3>` + D.stops.map((s, i) => i === next ? "" : stopHtml(s, i, false)).join("");
@@ -305,7 +307,8 @@
   async function runState(a, act) { try { must(await sb.rpc("driver_run_state", { p_assignment: a.id, p_action: act })); } catch (e) { alert("Couldn't update the run: " + e.message); } loadDriver(true); }
   async function mark(a, st, status, note) {
     try { if (!a.started_at && status === "serviced") must(await sb.rpc("driver_run_state", { p_assignment: a.id, p_action: "start" }));
-      must(await sb.from("stop_events").insert(st.calls.map(c => ({ assignment_id: a.id, call_id: c.id, status, note: note || null })))); }
+      must(await sb.from("stop_events").insert(st.calls.map(c => ({ assignment_id: a.id, call_id: c.id, status, note: note || null }))));
+      D.lastDone = status === "serviced" ? st.key : null; }
     catch (e) { alert("Couldn't save: " + e.message); }
     await loadDriver(true); window.scrollTo({ top: 0, behavior: "smooth" });
   }
