@@ -18,7 +18,7 @@ header .divs{display:flex;gap:4px;background:rgba(255,255,255,.14);padding:4px;b
 header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}header h1 small{display:block;font-size:11px;font-weight:600;opacity:.8;letter-spacing:1.5px;text-transform:uppercase}header .steps{display:flex;gap:4px;flex-wrap:wrap;background:rgba(0,0,0,.18);padding:4px;border-radius:12px}
 header button{background:transparent;color:#fff;border:0;border-radius:9px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}header button:hover{background:rgba(255,255,255,.14)}
 header button.on{background:#fff;color:var(--brand2);box-shadow:0 1px 4px rgba(0,0,0,.2)}
-#drv{display:none;max-width:720px;margin:0 auto;padding:14px 14px 80px}body.driver main,body.driver .stepbar,body.driver #driversTab{display:none!important}body.driver #homeBtn{pointer-events:none}body.driver #drv{display:block}
+#drv{display:none;max-width:720px;margin:0 auto;padding:14px 14px 80px}body.driver main,body.driver .stepbar,body.driver #driversTab,body.driver #gmapsTab{display:none!important}body.driver #homeBtn{pointer-events:none}body.driver #drv{display:block}
 #drv .dchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}#drv .dchips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 12px;font:inherit;font-size:14px}#drv .dchips button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #drv h2{margin:4px 0 2px}#drv .bar{height:10px;background:var(--track);border-radius:6px;overflow:hidden;margin:8px 0}#drv .bar i{display:block;height:100%;background:var(--good)}
 .dstop{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;box-shadow:var(--shadow)}.dstop.next{border:2px solid var(--accent)}.dstop.done{opacity:.55}.dstop.skipped{opacity:.7;border-left:6px solid var(--approx)}
@@ -98,7 +98,7 @@ h3.subh{font-size:16px;font-weight:800;margin:20px 0 8px}
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261208045210";
+  const BUILD = "20261208045652";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -126,6 +126,7 @@ h3.subh{font-size:16px;font-weight:800;margin:20px 0 8px}
 <button id="homeMenu" class="gm-i">🏠&nbsp; Home: all routing</button>
 <button data-s="users" id="usersTab" class="gm-i" style="display:none">👥&nbsp; Users &amp; access <small>admin</small></button>
 <button data-s="assign" id="driversTab" class="gm-i">🚚&nbsp; Drivers <small>assign runs</small></button>
+<button data-s="gmaps" id="gmapsTab" class="gm-i">🗺️&nbsp; Google Maps key</button>
 <button id="themeBtn" class="gm-i">☾ Dark mode</button>
 <button id="signOut" class="gm-i gm-out" style="display:none">Sign out</button></div></div></header>
 <nav class="stepbar" id="stepbar"><button data-s="load" class="on"><span class="n">1</span><span class="l">Upload Routes</span></button><i class="sep"></i><button data-s="addr"><span class="n">2</span><span class="l">Confirm Addresses</span></button><i class="sep"></i><button data-s="build"><span class="n">3</span><span class="l">Route Generator</span></button><i class="sep"></i><button data-s="out"><span class="n">4</span><span class="l">Proposed Routes</span></button><i class="sep"></i><button data-s="plans"><span class="n">5</span><span class="l">Create &amp; Save</span></button></nav>
@@ -143,8 +144,7 @@ h3.subh{font-size:16px;font-weight:800;margin:20px 0 8px}
 
 <section id="addr"><h2>Confirm Addresses</h2>
 <p class="mut">Each address is cleaned, then placed using City of Calgary parcel data, Google Maps (if a key is saved) and OpenStreetMap. <b>Check</b> and <b>Failed</b> rows need a look: click a row. If the pin is right, click <b>✓ Accept</b>. If not, type a better address, cross streets, lat, long or plus code in the Fix box, or click the map. It moves to the next one automatically.</p>
-<div class="card" style="margin-bottom:10px"><b>Google Maps (optional, more accurate)</b><br><span class="mut">Paste your Google Maps API key. It stays in this browser only and is never put in any file. The key needs "Maps JavaScript API" and "Geocoding API" turned on, and this page's web address in its allowed websites.</span>
-<div class="row" style="margin-top:6px"><input type="password" id="gKey" placeholder="Google Maps API key" style="width:320px"> <button class="sec" id="gSave">Save key</button> <button class="sec" id="gRecheck">Re-check flagged addresses with Google</button> <label><input type="checkbox" id="gAll"> all addresses</label></div></div>
+<div class="row gline"><span id="gStatus" class="mut"></span> <button class="sec" id="gRecheck">Re-check flagged addresses with Google</button> <label><input type="checkbox" id="gAll"> all addresses</label></div>
 <div class="row"><button class="act" id="geoBtn">Find missing locations</button><span id="geoMsg" class="mut"></span></div><div id="prog"><div></div></div>
 <div class="card" id="fixCard" style="margin:10px 0;display:none"><b>Fix: <span id="fixWho"></span></b><br><span class="mut">Type a better address, cross streets (e.g. <i>17 Ave &amp; 37 St SW</i>), latitude, longitude (e.g. <i>51.0447, -114.0719</i>), or a Google plus code (e.g. <i>2WVH+V6</i>). You can also paste a Google Maps link, or just click the map.</span>
 <div class="row" style="margin-top:6px"><input id="fixIn" placeholder="Address, cross streets, lat, long, or plus code" style="width:360px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px"> <button class="act" id="fixGo">Find &amp; set</button></div><div class="row" style="margin-top:8px"><button class="act" id="fixOk" style="background:#2563eb">✓ Accept pin as is</button> <button class="sec" id="fixNext">Skip ›</button> <span id="fixMsg" class="mut"></span></div><div class="tag" id="fixNow" style="margin-top:6px"></div></div>
@@ -209,7 +209,11 @@ h3.subh{font-size:16px;font-weight:800;margin:20px 0 8px}
 <label class="chk" style="margin:0"><input type="checkbox" id="asRepeat"><span>Also give the same drivers this weekday for the next 3 weeks</span></label>
 <button class="act" id="asSave">Save drivers</button><span id="asMsg" class="mut"></span></div></div>
 <div class="card" style="padding:0"><table id="asTbl"></table></div>
-<p class="mut" style="font-size:13px">To add a driver: invite them in Supabase, then set their role to <b>driver</b> and turn them on in Users.</p></section>
+<p class="mut" style="font-size:13px">To add a driver: invite them in Supabase, then set their role to <b>driver</b> and turn them on under ⚙ Settings › Users &amp; access.</p></section>
+<section id="gmaps"><h2>Google Maps</h2><p class="mut lead">Google Maps makes address pins more accurate. Your key is saved on this computer only and is never put in any file or sent to our database.</p>
+<div class="card"><label class="f">Google Maps API key<br><input type="password" id="gKey" placeholder="Paste key here" style="width:100%;max-width:420px"></label>
+<div class="row" style="margin-top:10px"><button class="act" id="gSave">Save key</button> <button class="sec" id="gClear">Remove key</button> <span id="gMsg" class="mut"></span></div></div>
+<p class="mut" style="font-size:13px">The key needs "Maps JavaScript API" and "Geocoding API" turned on, and this page's web address in its allowed websites. Manage it in <a href="https://console.cloud.google.com/apis/credentials?project=uper-save-routes" target="_blank" rel="noopener">Google Cloud › Credentials</a>.</p></section>
 <section id="users"><h2>Users</h2><p class="mut">New sign-ups can't see anything until you turn them on here. Drivers will only matter once the driver app is added.</p><div class="card" style="padding:0"><table id="usersTbl"></table></div></section>
 </div><div id="map"></div></main>
 <div id="drv"><div id="drvTop"></div><div id="drvHead"></div><div id="drvMap"></div><div id="drvBody"></div></div>
@@ -1454,7 +1458,10 @@ $("#geoBtn").onclick = async () => {
 let gGeocoder = null;
 const gKey = () => localStorage.getItem("ssGKey") || "";
 $("#gKey").value = gKey() ? "••••••••" : "";
-$("#gSave").onclick = () => { const v = $("#gKey").value.trim(); if (v && !v.startsWith("•")) { localStorage.setItem("ssGKey", v); gGeocoder = null; } $("#gKey").value = gKey() ? "••••••••" : ""; $("#geoMsg").textContent = gKey() ? "Google key saved in this browser." : "No key saved."; };
+function gStat() { $("#gStatus").innerHTML = gKey() ? "<b style='color:var(--good)'>✓ Google Maps is on.</b>" : "Google Maps is off. Add a key under ⚙ Settings › Google Maps key for more accurate pins."; }
+$("#gSave").onclick = () => { const v = $("#gKey").value.trim(); if (v && !v.startsWith("•")) { localStorage.setItem("ssGKey", v); gGeocoder = null; } $("#gKey").value = gKey() ? "••••••••" : ""; $("#gMsg").textContent = gKey() ? "Key saved on this computer." : "No key saved."; gStat(); };
+$("#gClear").onclick = () => { localStorage.removeItem("ssGKey"); gGeocoder = null; $("#gKey").value = ""; $("#gMsg").textContent = "Key removed from this computer."; gStat(); };
+gStat();
 function loadGoogle() {
   if (gGeocoder) return Promise.resolve(gGeocoder);
   return new Promise((res, rej) => {
