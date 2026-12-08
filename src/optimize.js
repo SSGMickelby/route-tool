@@ -86,6 +86,16 @@
     const runs = [];
     for (const d of Object.keys(runsPerDay).map(Number)) for (let k = 0; k < runsPerDay[d]; k++) runs.push({ day: d, items: [] }); // items: {unit, n}
     const runsOfDay = d => runs.filter(r => r.day === d);
+    // a day with no truck: day choices that need it are dropped; a call that only fits that day is left unplaced (and reported)
+    const hasRun = d => runs.some(r => r.day === d), unplaced = [];
+    for (let i = units.length - 1; i >= 0; i--) { const u = units[i];
+      const ok = u.options.filter(o => o.every(hasRun)); if (ok.length) { u.options = ok; continue; }
+      const keep = u.pattern.filter(hasRun);
+      for (const d of u.pattern) if (!hasRun(d) && u.visits[d]) unplaced.push(...u.visits[d]);
+      if (!keep.length) { units.splice(i, 1); continue; }
+      const vis = {}; for (const d of keep) if (u.visits[d]) vis[d] = u.visits[d];
+      if (!Object.keys(vis).length) { units.splice(i, 1); continue; }
+      u.pattern = keep.filter(d => vis[d]); u.visits = vis; u.options = [u.pattern.slice()]; u.size = Math.max(...Object.values(vis).map(v => v.length)); }
 
     let balT = 0; // target day length (drive + service) for weekday runs, set once a first plan exists
     const setBalT = () => { const wd = runs.filter(r => r.day !== 6 && r.day !== 0 && r.items.length); balT = wd.length ? wd.reduce((s, r) => s + drive(r) + calls_(r) * opts.serviceSec, 0) / wd.length : 0; };
@@ -228,11 +238,12 @@
     }
     restore(bestSnap);
     runs.forEach(twoOpt);
-    return runs.map(r => {
+    const out = runs.map(r => {
       const dr = drive(r);
       return { day: r.day, calls: calls_(r), driveSec: dr, stops: r.items.flatMap(it => it.unit.visits[it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)]] || []),
         units: r.items.map(it => ({ loc: it.unit.loc, oldDay: it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)], option: placement.get(it.unit).option, ids: it.unit.visits[it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)]] })) };
     });
+    out.unplaced = unplaced; return out;
   }
 
   const api = { solve, routeCost, dayOptions };

@@ -84,7 +84,7 @@ header .gearmenu button.gm-i{display:flex;width:100%;align-items:center;gap:6px;
 body.driver #home,body.driver #homeMenu{display:none!important}
 @media (max-width:640px){header{gap:10px;padding:10px 12px}.tile::after{width:90px;bottom:10px;right:-24px}.tile{grid-template-columns:72px minmax(0,1fr) 18px;gap:14px;padding:14px}.tile .ico{width:72px;height:72px;border-radius:14px}.tile .ico svg{width:52px;height:52px}.tile .tt b{font-size:20px}.tile{row-gap:6px}.tile .ico{grid-row:1/3}.tile .tt{grid-column:2;grid-row:1}.tile .chip{grid-column:2;grid-row:2;justify-self:start;font-size:10px;padding:3px 8px}.tile .arr{grid-column:3;grid-row:1/3}#home .hero h2{font-size:24px}#home .hero svg{width:56px;height:56px}}
 
-.stepbar{display:none;align-items:center;gap:4px;background:var(--card);border-bottom:1px solid var(--line);padding:0 20px;height:64px;overflow-x:auto;box-shadow:0 2px 8px rgba(16,24,40,.05)}body[data-div=toilet]:not(.home):not(.driver) .stepbar{display:flex}body[data-div=toilet]:not(.home) main{height:calc(100vh - 136px)}
+.stepbar{display:none;align-items:center;gap:4px;background:var(--card);border-bottom:1px solid var(--line);padding:0 20px;height:64px;overflow-x:auto;box-shadow:0 2px 8px rgba(16,24,40,.05)}body[data-div=toilet]:not(.home):not(.driver) .stepbar,body[data-div=propane]:not(.home):not(.driver) .stepbar{display:flex}body[data-div=toilet]:not(.home) main,body[data-div=propane]:not(.home) main{height:calc(100vh - 136px)}
 .stepbar button{flex:none;display:flex;align-items:center;gap:10px;background:none;border:0;font:inherit;color:var(--mut);cursor:pointer;padding:7px 12px 7px 7px;border-radius:30px;white-space:nowrap;transition:background .15s}.stepbar button:hover{background:var(--hover)}
 .stepbar .n{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:800;font-size:14px;background:var(--card);color:var(--mut);transition:all .2s}.stepbar .l{font-weight:700;font-size:14px}
 .stepbar .sep{flex:1 1 20px;min-width:14px;height:3px;background:var(--line);border-radius:2px}.stepbar .sep.done{background:var(--good)}
@@ -117,11 +117,21 @@ body.nodaymove .dayonly{display:none!important}
 .addrbar #prog{display:none;margin:14px 0 0}.ab-msg{font-size:13px;margin-top:8px}.ab-msg:empty{display:none}
 button.acc{display:block;white-space:nowrap;border-radius:8px}
 .warnline{display:block;margin:8px 0 0;padding:9px 12px;border-radius:10px;background:var(--movedbg);color:var(--ink);font-size:13px;font-weight:600;width:100%}
+
+.histok{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:rgba(31,138,76,.1);font-size:13px}
+.revstats{display:flex;flex-wrap:wrap;gap:8px}.revstats button{display:flex;flex-direction:column;align-items:flex-start;min-width:96px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.revstats button b{font-size:20px;line-height:1.1}.revstats button span{font-size:12px;color:var(--mut);font-weight:600}.revstats button.on{border-color:var(--brand);background:var(--sel)}
+.revstats .rf-up b{color:var(--red)}.revstats .rf-down b{color:var(--accent)}.revstats .rf-review b{color:var(--approx)}.revstats .rf-keep b{color:var(--good)}
+.revtbl{width:100%;border-collapse:collapse;font-size:13px}.revtbl th{position:sticky;top:0;background:var(--th);text-align:left;padding:8px;font-size:12px;z-index:1}.revtbl td{padding:8px;border-top:1px solid var(--line);vertical-align:top}.revtbl tr.chg{background:var(--movedbg)}.revtbl select{font:inherit;font-size:13px;padding:5px;border-radius:8px;max-width:170px}
+.fillbar{width:90px;height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:3px 0}.fillbar i{display:block;height:100%;background:var(--good)}.fillbar i.hi{background:var(--red)}.fillbar i.lo{background:var(--accent)}.fillbar i.odd{background:var(--approx)}
+.sug{display:inline-block;font-weight:800;font-size:12px;padding:3px 8px;border-radius:12px;white-space:nowrap}.sug-up{background:rgba(206,52,60,.12);color:var(--red)}.sug-down{background:rgba(26,126,251,.12);color:var(--accent)}.sug-rev{background:rgba(194,124,14,.14);color:var(--approx)}.sug-keep{background:rgba(31,138,76,.12);color:var(--good)}
+.why{font-size:12px;color:var(--mut);margin-top:4px;max-width:260px}.revapply{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.revapply .act{padding:11px 18px;font-weight:800;border-radius:11px}
+body:not([data-div=toilet]) label:has(#planActive),body:not([data-div=toilet]) [data-act=activate]{display:none!important}
+body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=review]:not(.home) #map{display:none}body[data-step=review] #left{max-width:1300px;width:100%;margin:0 auto}
 </style><script>
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261208055429";
+  const BUILD = "20261208060855";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -152,7 +162,7 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
 <button data-s="gmaps" id="gmapsTab" class="gm-i">🗺️&nbsp; Google Maps key</button>
 <button id="themeBtn" class="gm-i">☾ Dark mode</button>
 <button id="signOut" class="gm-i gm-out" style="display:none">Sign out</button></div></div></header>
-<nav class="stepbar" id="stepbar"><button data-s="load" class="on"><span class="n">1</span><span class="l">Upload Routes</span></button><i class="sep"></i><button data-s="addr"><span class="n">2</span><span class="l">Confirm Addresses</span></button><i class="sep"></i><button data-s="build"><span class="n">3</span><span class="l">Route Generator</span></button><i class="sep"></i><button data-s="out"><span class="n">4</span><span class="l">Proposed Routes</span></button><i class="sep"></i><button data-s="plans"><span class="n">5</span><span class="l">Create &amp; Save</span></button></nav>
+<nav class="stepbar" id="stepbar"></nav>
 <div id="home"><div class="hero"><svg class="sslogo" viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Super Save Group"><path d="m0 0h112v112h-112z" fill="#2267ad"></path><g fill="#fff"><path d="m15.8 21c0 .8.1 3.1 3.4 3.1.5 0 3 0 3-2.3 0-1-.4-1.6-1.7-2l-5-1.3c-1.4-.4-5-1.3-5-5.5 0-3.3 2.5-6.3 8.5-6.3 7.9 0 8.2 4.3 8.3 6.4h-5.7c0-.6 0-2.8-2.7-2.8-1.6 0-2.7.9-2.7 2.1 0 1.5 1.2 1.8 2 2.1l3.8 1c2.7.7 5.9 1.5 5.9 5.8 0 4.5-3.9 6.5-8.9 6.5-2.1 0-5.5-.3-7.3-2.4-1.5-1.6-1.5-3.6-1.5-4.5h5.6z"></path><path d="m35.5 13.4v8.2c0 .8 0 2.7 2.1 2.7 2.2 0 2.2-2 2.2-2.8v-8.1h5.3v11.6c.1 1.2.1 1.3.1 2.4h-5.2l-.1-2.2c-1.4 2.3-3.2 2.4-4.4 2.4-4.9 0-5.2-3.7-5.2-6.4v-7.9h5.2z"></path><path d="m53.2 13.4.1 2c.5-.7 1.7-2.3 4.6-2.3 2.3 0 6 1.3 6 7.1 0 5.5-3.1 7.6-6.3 7.6-2.5 0-3.6-1.3-4.2-2v7h-5.3v-17.1c-.1-1.5-.1-1.7-.1-2.3zm2.6 11.2c2.2 0 2.7-2.4 2.7-4.5 0-1.3-.3-4-2.5-4-2.7 0-2.7 3.5-2.7 4.3 0 1.1.1 4.2 2.5 4.2z"></path><path d="m70.3 21.5c0 .8 0 3.4 2.7 3.4 1.4 0 2.3-.7 2.4-2h4.9c-.4 3.5-3.7 4.9-7.3 4.9-4.9 0-7.5-2.5-7.5-7.1 0-4.7 2.3-7.7 7.5-7.7 3.9 0 5.7 1.6 6.7 3.6.6 1.2.8 2.5.8 5h-10.2zm5.1-2.8c-.1-.8-.2-2.9-2.5-2.9s-2.5 2.3-2.5 2.9z"></path><path d="m82.7 16.4-.1-3h5.1l.1 2.9c1.2-3.1 3.7-3 5-3v4.5c-.6-.1-.8-.1-1.1-.1-3.2 0-3.7 2.3-3.7 3.8v6h-5.2v-11.1z"></path><path d="m15.8 46.7c0 .8.1 3.1 3.4 3.1.5 0 3 0 3-2.3 0-1-.4-1.6-1.7-2l-5-1.3c-1.4-.4-5-1.3-5-5.5 0-3.3 2.5-6.3 8.5-6.3 7.9 0 8.2 4.3 8.3 6.4h-5.7c0-.6 0-2.8-2.7-2.8-1.6 0-2.7.9-2.7 2.1 0 1.5 1.2 1.8 2 2.1l3.8 1c2.7.7 5.9 1.5 5.9 5.8 0 4.5-3.9 6.5-8.9 6.5-2.1 0-5.5-.3-7.3-2.4-1.5-1.6-1.5-3.6-1.5-4.5h5.6z"></path><path d="m39.1 53.1c-.1-.5-.1-1.1-.1-2-.6 1-1.7 2.3-4.6 2.3-3.4 0-5-1.9-5-4.4 0-3.8 3.6-5.2 9.6-5 0-1.5-.2-2.9-1.8-2.9-1 0-1.9.5-1.9 2.1h-5c0-.6 0-1.8 1.1-2.9s3.3-1.8 5.8-1.8c1.3 0 3.9.2 5.4 1.6.9.9 1.2 2.2 1.2 3.7v6.5c0 1 0 1.3.3 2.7h-5zm-4.5-4.5c0 1 .7 1.9 1.9 1.9.6 0 1.5-.2 2.1-1.3.4-.9.4-2 .4-2.6-2.3-.1-4.4-.1-4.4 2z"></path><path d="m44.6 39.1h5.6l2.8 9.8 3-9.8h5l-5.3 14h-5.7z"></path><path d="m66.1 47.2c0 .8 0 3.4 2.7 3.4 1.4 0 2.3-.7 2.4-2h4.9c-.4 3.5-3.7 4.9-7.3 4.9-4.9 0-7.5-2.5-7.5-7.1 0-4.7 2.3-7.7 7.5-7.7 3.9 0 5.7 1.6 6.7 3.6.6 1.2.8 2.5.8 5h-10.2zm5.1-2.9c-.1-.8-.2-2.9-2.5-2.9s-2.5 2.3-2.5 2.9z"></path><path d="m24.1 82.9c-.3-2-1.9-2.6-3.4-2.6-3.7 0-5 3.2-5 6.5 0 4.5 2.5 6.5 5.8 6.5 1 0 2-.1 3-.3v-3.8h-4.1v-3.7h9.2v10.4c-2.8.7-5.7 1.1-8.6 1.1-2.1 0-5-.3-7.3-2-2.5-1.9-3.6-4.9-3.6-8 0-2.3.7-5.6 2.9-7.7 2.3-2.2 5.7-2.6 8-2.6 3 0 5.5.6 7.1 2.3 1.4 1.5 1.4 3.1 1.5 4h-5.5z"></path><path d="m32.5 85.9-.1-2.9h4.9l.1 2.8c1.2-3 3.6-2.9 4.8-2.9v4.3c-.6-.1-.7-.1-1.1-.1-3.1 0-3.5 2.2-3.5 3.6v5.7h-5v-10.5z"></path><path d="m51.5 82.6c4.4 0 7.8 2.2 7.8 7 0 2-.6 4-2 5.4-1.1 1.1-2.8 1.9-5.6 1.9-3 0-4.9-.7-6.2-2-1.6-1.5-1.9-3.5-1.9-5.1 0-4.2 2.5-7.2 7.9-7.2zm-2 10.4c.6 1 1.5 1.1 2 1.1 2.2 0 2.6-2.4 2.6-4.3 0-2.3-.6-4.3-2.6-4.3-2.2 0-2.7 2.3-2.7 4.3 0 .9.1 2.2.7 3.2z"></path><path d="m66.6 83.1v7.9c0 .8 0 2.6 2 2.6 2.1 0 2.1-1.9 2.1-2.7v-7.8h5.1v11.2c0 1.2 0 1.3.1 2.3h-5l-.1-2.1c-1.4 2.2-3.1 2.3-4.2 2.3-4.7 0-5-3.5-5-6.1v-7.6z"></path><path d="m83.5 83.1.1 1.9c.5-.7 1.6-2.3 4.4-2.3 2.3 0 5.8 1.3 5.8 6.8 0 5.2-3 7.3-6 7.3-2.4 0-3.5-1.2-4.1-1.9v6.7h-5.1v-16.3c-.1-1.5-.1-1.6-.1-2.2zm2.6 10.7c2.1 0 2.6-2.3 2.6-4.3 0-1.3-.3-3.9-2.4-3.9-2.6 0-2.6 3.4-2.6 4.1 0 1.1.1 4.1 2.4 4.1z"></path></g><path d="m3.7 60.3h83.8l24.5-30.2v10.4l-17.8 22v.2h-.1-90.4z" fill="#cf4044"></path><path d="m94.1 62.7 17.9-22.2v11.2l-11 13.6v.1h-97.3v-2.7z" fill="#fff"></path></svg><div><h2>Route Builder</h2><p>Pick what you're routing today.</p></div></div>
 <div class="tiles">
 <button class="tile" data-div="frontend"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><path d="M6 8h18l-2 11H8z"/><rect x="5" y="6" width="20" height="3" rx="1.5"/><path d="M24 14l10 0 0 3-8 0z"/><rect x="30" y="14" width="4" height="12"/><path d="M5 30h15v18H5z" opacity=".95"/><rect x="22" y="24" width="38" height="24" rx="2"/><rect x="2" y="44" width="60" height="5" rx="2"/></g><path d="M8 33h9v7H8z" fill="#0068b3"/><path d="M24 36h34" stroke="#ce343c" stroke-width="3"/><g fill="#fff" stroke="#0068b3" stroke-width="3"><circle cx="14" cy="51" r="6"/><circle cx="44" cy="51" r="6"/><circle cx="54" cy="51" r="6"/></g></svg></span><span class="tt"><b>Front End Routing</b><small>Commercial bins · front-load trucks</small></span><span class="chip soon">Coming soon</span><span class="arr">›</span></button>
@@ -161,10 +171,13 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
 <button class="tile" data-div="propane"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><path d="M22 4h20v11H22z"/><rect x="14" y="13" width="36" height="44" rx="14"/><rect x="18" y="55" width="28" height="6" rx="2"/></g><rect x="27" y="7" width="10" height="5" rx="2" fill="#0068b3"/><rect x="14" y="27" width="36" height="3" fill="#0068b3"/><rect x="14" y="41" width="36" height="3" fill="#0068b3"/><path d="M32 31.5c3 3.6 4.5 6 4.5 7.6a4.5 4.5 0 0 1-9 0c0-1.6 1.5-4 4.5-7.6z" fill="#ce343c" transform="translate(0,-1)"/></svg></span><span class="tt"><b>Propane Routing</b><small>Cylinder exchange and delivery</small></span><span class="chip soon">Coming soon</span><span class="arr">›</span></button>
 </div><p class="homefoot">Super Save Group · Calgary</p></div>
 <main><div id="left">
-<section id="load" class="on"><h2>Upload Routes</h2><p class="mut lead">Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.</p>
-<div class="drop" id="drop"><div style="font-size:34px">📂</div><p><b>Drop route files here</b><br><span class="mut">one .txt per route, e.g. 1CNE.txt</span></p><input type="file" id="files" multiple accept=".txt"></div>
-<div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div><div class="card" id="recentUploads"><span class="mut">Saved uploads appear here after you sign in.</span></div><div class="nextbar"><span></span><button class="nx" data-s="addr">Next: Confirm Addresses ›</button></div></section>
+<section id="load" class="on"><h2>Upload Routes</h2><p class="mut lead" id="loadLead">Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.</p>
+<div class="drop" id="drop"><div style="font-size:34px">📂</div><p><b>Drop route files here</b><br><span class="mut" id="dropHint">one .txt per route, e.g. 1CNE.txt</span></p><input type="file" id="files" multiple accept=".txt,.xlsx,.csv"></div>
+<div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div><div class="card" id="recentUploads"><span class="mut">Saved uploads appear here after you sign in.</span></div></section>
 
+<section id="review"><h2>Customer Review</h2>
+<p class="mut lead">Check how often each site gets propane, using the service history you uploaded. Pick a new frequency where it makes sense, then press <b>Apply</b>. The Route Generator uses what you apply here.</p>
+<div id="revBody"><div class="card"><span class="mut">Upload the Propane Service Report (.xlsx) on the Upload step to see suggestions.</span></div></div></section>
 <section id="addr"><h2>Confirm Addresses</h2>
 <p class="mut lead">Every address needs a pin on the map. Rows marked <b>Check</b> or <b>Failed</b> need a look: click one, then accept the pin or fix it.</p>
 <div class="card addrbar">
@@ -174,7 +187,7 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
 <div id="prog"><div></div></div><div id="geoMsg" class="mut ab-msg"></div></div>
 <div class="card" id="fixCard" style="margin:10px 0;display:none"><b>Fix: <span id="fixWho"></span></b><br><span class="mut">Type a better address, cross streets (e.g. <i>17 Ave &amp; 37 St SW</i>), latitude, longitude (e.g. <i>51.0447, -114.0719</i>), or a Google plus code (e.g. <i>2WVH+V6</i>). You can also paste a Google Maps link, or just click the map.</span>
 <div class="row" style="margin-top:6px"><input id="fixIn" placeholder="Address, cross streets, lat, long, or plus code" style="width:360px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px"> <button class="act" id="fixGo">Find &amp; set</button></div><div class="row" style="margin-top:8px"><button class="act" id="fixOk" style="background:#2563eb">✓ Accept pin as is</button> <button class="sec" id="fixNext">Skip ›</button> <span id="fixMsg" class="mut"></span></div><div class="tag" id="fixNow" style="margin-top:6px"></div></div>
-<div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div><div class="nextbar"><button class="bk" data-s="load">‹ Back</button><button class="nx" data-s="build">Next: Route Generator ›</button></div></section>
+<div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div></section>
 
 <section id="build"><h2>Route Generator</h2>
 <p class="mut lead">Answer each question from top to bottom, then press the button at the bottom. Hover over any setting to see what it does.</p>
@@ -242,12 +255,12 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
 <p class="mut" style="font-size:13px;margin-top:12px">Trucks start and end at the yard, 6025 90 Ave SE. Calls more than once a week keep their spacing. Out-of-town groups, like Bragg Creek, go out together on one truck.</p>
 </div>
 
-<div class="buildbar" id="buildBar" hidden><button class="act big" id="buildBtn">Build routes</button> <span id="buildMsg" class="mut"></span></div><div class="nextbar"><button class="bk" data-s="addr">‹ Back</button><button class="nx" data-s="out">Next: Proposed Routes ›</button></div></section>
+<div class="buildbar" id="buildBar" hidden><button class="act big" id="buildBtn">Build routes</button> <span id="buildMsg" class="mut"></span></div></section>
 
-<section id="out"><h2>Proposed Routes</h2><div class="kpis" id="kpis"></div>
+<section id="out"><h2>Proposed Routes</h2><div id="unplacedNote"></div><div class="kpis" id="kpis"></div>
 <div class="row" style="margin-bottom:10px"><button class="sec" id="csvAll">⬇ New routes</button><button class="sec" id="csvMoved">⬇ Moved calls</button><button class="sec" id="csvAddr">⬇ Address list</button></div>
-<div id="routes"></div><div class="nextbar"><button class="bk" data-s="build">‹ Back</button><button class="nx" data-s="plans">Next: Create &amp; Save ›</button></div></section>
-<section id="plans"><h2>Create &amp; Save</h2><p class="mut lead">Name the proposed routes and save them as a plan. Every saved plan keeps each call's original route and seq #. The active plan is the one drivers get.</p><div class="card" id="savePlanCard"><div class="row"><input id="planName" placeholder="Plan name, e.g. Jan 2027 rebuild" style="font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;width:280px"> <label><input type="checkbox" id="planActive"> make this the active plan</label> <button class="act" id="savePlan">Save plan</button> <span id="planMsg" class="mut"></span></div></div><h3 class="subh">Saved plans</h3><div class="card" style="padding:0"><table id="plansTbl"></table></div><div class="nextbar"><button class="bk" data-s="out">‹ Back</button></div></section>
+<div id="routes"></div></section>
+<section id="plans"><h2>Create &amp; Save</h2><p class="mut lead">Name the proposed routes and save them as a plan. Every saved plan keeps each call's original route and seq #. The active plan is the one drivers get.</p><div class="card" id="savePlanCard"><div class="row"><input id="planName" placeholder="Plan name, e.g. Jan 2027 rebuild" style="font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;width:280px"> <label><input type="checkbox" id="planActive"> make this the active plan</label> <button class="act" id="savePlan">Save plan</button> <span id="planMsg" class="mut"></span></div></div><h3 class="subh">Saved plans</h3><div class="card" style="padding:0"><table id="plansTbl"></table></div></section>
 <section id="divSoon"><h2 id="divSoonT">Coming soon</h2><div class="card"><p class="lead" id="divSoonP"></p><p class="mut">Tap the Super Save logo at the top left to go back to the home screen.</p></div></section>
 <section id="assign"><h2>Assign drivers</h2><p class="mut">Pick a day, then pick a driver for each run of the active plan. Drivers only see the runs you give them here, from yesterday up to 14 days ahead.</p>
 <div class="card"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><label class="f">Day <input type="date" id="asDate"></label>
@@ -270,27 +283,32 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
   const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "postal",
     "owns", "serial", "toilet_type", "freq", "freq_days", "start", "next_service"];
+  const P_FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "serial", "freq", "freq_days", "start", "next_service"];
   const YARD = { label: "Yard - 6025 90 Ave SE", lat: 50.9705, lon: -113.9600 }; // refined by geocoder
 
   /* ---------------- parsing ---------------- */
   function parseReport(text, fileName) {
     const lines = text.replace(/\r/g, "").split("\n");
-    let spans = null, addrCol = 0, cur = null;
+    let spans = null, addrCol = 0, cur = null, fields = FIELDS;
     const stops = [];
     for (const ln of lines) {
-      if (ln.startsWith("---- ----")) {
+      if (/^-{4,6} -{4} -{6,}/.test(ln)) {
         spans = []; const re = /-+/g; let m;
         while ((m = re.exec(ln))) spans.push([m.index, m.index + m[0].length]);
         addrCol = spans[6][0];
+        // toilets (trr111) have 15 data columns; propane (psr401) has 12: no postal, owns or toilet type
+        fields = spans.length - 7 === P_FIELDS.length ? P_FIELDS : FIELDS;
         continue;
       }
       if (!spans) continue;
       if (/^\d[A-Z]{2}[A-Z0-9]\s/.test(ln)) {
         const rec = {};
-        FIELDS.forEach((k, i) => { rec[k] = (ln.slice(spans[i][0], spans[i][1]) || "").trim(); });
+        fields.forEach((k, i) => { rec[k] = (ln.slice(spans[i][0], spans[i][1]) || "").trim(); });
+        if (fields === P_FIELDS) { rec.postal = rec.postal || ""; rec.toilet_type = ""; rec.owns = ""; rec.division = "propane"; }
         rec.days = [];
+        const d0 = spans.length - 7;
         for (let d = 0; d < 7; d++) {
-          const c = ln.charAt(spans[15 + d][0]);
+          const c = ln.charAt(spans[d0 + d][0]);
           if (c.toLowerCase() === "x") rec.days.push(DAY_NAMES[d]);
         }
         rec.seq = parseInt(rec.seq, 10);
@@ -859,6 +877,16 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
     const runs = [];
     for (const d of Object.keys(runsPerDay).map(Number)) for (let k = 0; k < runsPerDay[d]; k++) runs.push({ day: d, items: [] }); // items: {unit, n}
     const runsOfDay = d => runs.filter(r => r.day === d);
+    // a day with no truck: day choices that need it are dropped; a call that only fits that day is left unplaced (and reported)
+    const hasRun = d => runs.some(r => r.day === d), unplaced = [];
+    for (let i = units.length - 1; i >= 0; i--) { const u = units[i];
+      const ok = u.options.filter(o => o.every(hasRun)); if (ok.length) { u.options = ok; continue; }
+      const keep = u.pattern.filter(hasRun);
+      for (const d of u.pattern) if (!hasRun(d) && u.visits[d]) unplaced.push(...u.visits[d]);
+      if (!keep.length) { units.splice(i, 1); continue; }
+      const vis = {}; for (const d of keep) if (u.visits[d]) vis[d] = u.visits[d];
+      if (!Object.keys(vis).length) { units.splice(i, 1); continue; }
+      u.pattern = keep.filter(d => vis[d]); u.visits = vis; u.options = [u.pattern.slice()]; u.size = Math.max(...Object.values(vis).map(v => v.length)); }
 
     let balT = 0; // target day length (drive + service) for weekday runs, set once a first plan exists
     const setBalT = () => { const wd = runs.filter(r => r.day !== 6 && r.day !== 0 && r.items.length); balT = wd.length ? wd.reduce((s, r) => s + drive(r) + calls_(r) * opts.serviceSec, 0) / wd.length : 0; };
@@ -1001,11 +1029,12 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
     }
     restore(bestSnap);
     runs.forEach(twoOpt);
-    return runs.map(r => {
+    const out = runs.map(r => {
       const dr = drive(r);
       return { day: r.day, calls: calls_(r), driveSec: dr, stops: r.items.flatMap(it => it.unit.visits[it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)]] || []),
         units: r.items.map(it => ({ loc: it.unit.loc, oldDay: it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)], option: placement.get(it.unit).option, ids: it.unit.visits[it.unit.pattern[placement.get(it.unit).option.indexOf(r.day)]] })) };
     });
+    out.unplaced = unplaced; return out;
   }
 
   const api = { solve, routeCost, dayOptions };
@@ -1080,7 +1109,7 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
   async function saveImport(files) {
     if (!me) return; const S = APP.STOPS;
     await pushSites();
-    const imp = must(await sb.from("imports").insert({ label: new Date().toLocaleString(), file_names: [...files].map(f => f.name), call_count: S.length, created_by: me.id }).select("id").single());
+    const imp = must(await sb.from("imports").insert({ division: APP.DIV || "toilet", label: new Date().toLocaleString(), file_names: [...files].map(f => f.name), call_count: S.length, created_by: me.id }).select("id").single());
     importId = imp.id; callIds = {};
     const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service, postal: s.postal || null, owns: s.owns || null, freq_days: s.freq_days || null, start_date: s.start || null, file_name: s.file || null }));
     let k = 0;
@@ -1091,7 +1120,7 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
   // ---------- earlier uploads ----------
   async function listImports() {
     const box = document.getElementById("recentUploads"); if (!box) return;
-    const d = must(await sb.from("imports").select("id,label,call_count,file_names,created_at").order("id", { ascending: false }).limit(8));
+    const d = must(await sb.from("imports").select("id,label,call_count,file_names,created_at").eq("division", APP.DIV || "toilet").order("id", { ascending: false }).limit(8));
     if (!d.length) { box.innerHTML = '<span class="mut">No saved uploads yet.</span>'; return; }
     box.innerHTML = "<b>Saved uploads</b> <span class=\"mut\">(kept 90 days; uploads used by a saved plan are kept with the plan)</span><table style=\"margin-top:6px\">" + d.map((x, i) =>
       `<tr><td>${APP.esc(new Date(x.created_at).toLocaleString())}${i === 0 ? " <b>latest</b>" : ""}</td><td class="n">${x.call_count} calls · ${(x.file_names || []).length} files</td><td><button class="sec" data-imp="${x.id}" style="padding:3px 10px;font-size:13px">Load</button></td></tr>`).join("") + "</table>";
@@ -1131,9 +1160,9 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
       const sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
       const totals = { runs: R.runs.length, calls: sum(R.runs, "calls"), drive_sec: sum(R.runs, "dur"), dist_m: sum(R.runs, "dist"), current: { runs: R.current.length, drive_sec: sum(R.current, "dur"), dist_m: sum(R.current, "dist") }, approx_times: !!R.approx };
       const settings = Object.assign({}, R.P); delete settings.coords;
-      const makeActive = $("#planActive").checked;
+      const makeActive = $("#planActive").checked && (APP.DIV || "toilet") === "toilet"; // drivers only get toilet plans for now
       if (makeActive) must(await sb.from("plans").update({ is_active: false }).eq("is_active", true));
-      const plan = must(await sb.from("plans").insert({ import_id: importId, name: $("#planName").value.trim() || "Plan " + new Date().toLocaleDateString(), settings, totals, is_active: makeActive, created_by: me.id }).select("id").single());
+      const plan = must(await sb.from("plans").insert({ division: APP.DIV || "toilet", import_id: importId, name: $("#planName").value.trim() || "Plan " + new Date().toLocaleDateString(), settings, totals, is_active: makeActive, created_by: me.id }).select("id").single());
       const runs = must(await sb.from("runs").insert(R.runs.map(r => ({ plan_id: plan.id, code: r.name, day: r.day || 7, drive_sec: Math.round(r.dur), dist_m: Math.round(r.dist) }))).select("id,code"));
       const rid = Object.fromEntries(runs.map(r => [r.code, r.id]));
       const stops = R.runs.flatMap(r => r.stops.map((id, k) => ({ run_id: rid[r.name], seq: (k + 1) * 10, call_id: callIds[id] })));
@@ -1143,7 +1172,7 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
     } catch (err) { out("Could not save: " + err.message); }
   }
   async function loadPlans() {
-    const d = must(await sb.from("plans").select("id,name,is_active,totals,created_at").order("created_at", { ascending: false }));
+    const d = must(await sb.from("plans").select("id,name,is_active,totals,created_at").eq("division", APP.DIV || "toilet").order("created_at", { ascending: false }));
     const h = s => s ? (s / 3600).toFixed(1) : "";
     $("#plansTbl").innerHTML = `<tr><th>Plan</th><th>Saved</th><th>Runs</th><th>Calls</th><th>Drive h/wk</th><th>Km/wk</th><th></th></tr>` + d.map(p => { const t = p.totals || {};
       return `<tr><td>${esc(p.name)} ${p.is_active ? '<span class="chip Good">active</span>' : ""}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td class="n">${t.runs ?? ""}</td><td class="n">${t.calls ?? ""}</td><td class="n">${h(t.drive_sec)}</td><td class="n">${t.dist_m ? Math.round(t.dist_m / 1000) : ""}</td>
@@ -1370,7 +1399,7 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
       }).catch(() => {});
   }
 
-  window.Cloud = { sb, geoChanged, saveImport, pushSites, listImports, loadImport };
+  window.Cloud = { sb, geoChanged, saveImport, pushSites, listImports, loadImport, loadPlans };
 })();
 </script>
 <script>window.SEED_GEO = /*SEEDGEO*/{};</script>
@@ -1402,7 +1431,16 @@ map.on("click", e => {
 
 // steps
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-s]"); if (!b) return; document.body.classList.remove("home"); show(b.dataset.s); closeGear(); });
-const STEP_ORDER = ["load", "addr", "build", "out", "plans"];
+let STEP_ORDER = ["load", "addr", "build", "out", "plans"];
+const STEP_LABEL = { load: "Upload Routes", review: "Customer Review", addr: "Confirm Addresses", build: "Route Generator", out: "Proposed Routes", plans: "Create &amp; Save" };
+const STEPS_BY_DIV = { toilet: ["load", "addr", "build", "out", "plans"], propane: ["load", "review", "addr", "build", "out", "plans"] };
+function renderNav(d) { // step bar under the banner + Back / Next buttons at the end of each step
+  STEP_ORDER = STEPS_BY_DIV[d] || STEPS_BY_DIV.toilet;
+  $("#stepbar").innerHTML = STEP_ORDER.map((k, i) => `<button data-s="${k}"><span class="n">${i + 1}</span><span class="l">${STEP_LABEL[k]}</span></button>`).join('<i class="sep"></i>');
+  STEP_ORDER.forEach((k, i) => { const sec = document.getElementById(k); if (!sec) return; let nb = sec.querySelector(":scope > .nextbar"); if (!nb) { nb = document.createElement("div"); nb.className = "nextbar"; sec.appendChild(nb); }
+    nb.innerHTML = (i ? `<button class="bk" data-s="${STEP_ORDER[i - 1]}">‹ Back</button>` : "<span></span>") + (i < STEP_ORDER.length - 1 ? `<button class="nx" data-s="${STEP_ORDER[i + 1]}">Next: ${STEP_LABEL[STEP_ORDER[i + 1]]} ›</button>` : ""); });
+}
+let DIV = "";
 // four divisions, chosen on the home screen: toilets (built); front end, rear load and propane (to be designed with Andrew)
 const DIVS = { frontend: "Front End Routing", rearload: "Rear Load Routing", toilet: "Toilet Routing", propane: "Propane Routing" };
 function goHome() {
@@ -1412,7 +1450,10 @@ function goHome() {
 function setDiv(d) {
   if (!DIVS[d]) return goHome(); sessionStorage.setItem("ssDiv", d); document.body.classList.remove("home"); document.body.dataset.div = d;
   document.querySelector("header h1").lastChild.textContent = DIVS[d];
-  if (d === "toilet") { const cur = (document.querySelector(".stepbar button.on") || {}).dataset?.s || "load"; show(cur); setTimeout(() => map.invalidateSize(), 50); return; }
+  if (d === "toilet" || d === "propane") {
+    const switched = DIV !== d; DIV = d; renderNav(d); divTexts(d);
+    if (switched) { if (STOPS.length || HIST) resetData(); loadBuild(d); if (window.Cloud && Cloud.listImports) Cloud.listImports().catch(() => {}); }
+    const cur = switched ? "load" : ((document.querySelector(".stepbar button.on") || {}).dataset?.s || "load"); show(cur); setTimeout(() => map.invalidateSize(), 50); return; }
   $("#divSoonT").textContent = DIVS[d];
   $("#divSoonP").textContent = DIVS[d] + " is being set up. It will have its own uploads, rules and saved plans, separate from toilet routing.";
   document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === "divSoon"));
@@ -1429,9 +1470,18 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeGear();
 $("#homeMenu").onclick = goHome;
 
 $("#signOut").addEventListener("click", closeGear);
-setDiv(sessionStorage.getItem("ssDiv") || "");
 
-function show(s) { const si = STEP_ORDER.indexOf(s); document.querySelectorAll(".stepbar button").forEach(b => { const i = STEP_ORDER.indexOf(b.dataset.s); b.classList.toggle("on", i === si); b.classList.toggle("done", si > -1 && i < si); }); document.querySelectorAll(".stepbar .sep").forEach((x, i) => x.classList.toggle("done", i < si)); document.querySelector("#left").scrollTop = 0; document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
+function show(s) { document.body.dataset.step = s; const si = STEP_ORDER.indexOf(s); document.querySelectorAll(".stepbar button").forEach(b => { const i = STEP_ORDER.indexOf(b.dataset.s); b.classList.toggle("on", i === si); b.classList.toggle("done", si > -1 && i < si); }); document.querySelectorAll(".stepbar .sep").forEach((x, i) => x.classList.toggle("done", i < si)); document.querySelector("#left").scrollTop = 0; document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "review") renderReview(); if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
+
+// division-specific wording on the upload step, and a clean slate when switching division
+function divTexts(d) {
+  const pr = d === "propane";
+  $("#loadLead").innerHTML = pr ? "Drag in the Route Detail Report for each propane route (1CB1.txt … 5CB1.txt) <b>and</b> the Propane Service Report (.xlsx) with the delivery history. You can also pick up an earlier upload below."
+    : "Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.";
+  $("#dropHint").textContent = pr ? "route .txt files plus the service report .xlsx" : "one .txt per route, e.g. 1CNE.txt";
+}
+function resetData() { STOPS = []; LEFT_OUT = []; RESULT = null; HIST = null; REVIEW = null; selRun = new Set(); layer.clearLayers();
+  $("#loadSum").innerHTML = '<span class="mut">No files loaded yet.</span>'; $("#revBody").innerHTML = '<div class="card"><span class="mut">Upload the Propane Service Report (.xlsx) on the Upload step to see suggestions.</span></div>'; }
 
 // load
 const drop = $("#drop");
@@ -1440,30 +1490,189 @@ drop.ondrop = e => { e.preventDefault(); drop.classList.remove("hover"); loadFil
 $("#files").onchange = e => loadFiles(e.target.files);
 async function loadFiles(list) {
   LEFT_OUT = [];
-  const byRoute = {};
+  const byRoute = {}, reports = [];
   for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
   for (const f of list) {
+    if (/\.(xlsx|csv)$/i.test(f.name)) { try { HIST = await readHistory(f); } catch (e) { alertLoad("Couldn't read " + f.name + ": " + e.message); } continue; }
+    reports.push(f);
     const txt = await f.text(); const st = RouteCore.parseReport(txt, f.name);
     for (const r of new Set(st.map(s => s.route))) byRoute[r] = st.filter(s => s.route === r);
   }
   STOPS = Object.values(byRoute).flat();
-  showStops();
+  if (!reports.length && !STOPS.length) { showHistOnly(); return; }
+  REVIEW = null; showStops();
+  if (!reports.length) return; LAST_FILES = reports.map(f => ({ name: f.name }));
   if (window.Cloud) Cloud.saveImport(list).catch(e => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">Could not save this import: ${esc(e.message)}</p>`));
 }
 // Super Save's own shop / yard toilets are never put on runs
 const OWN_SITES = [/\b6025\s*90(TH)?\s*AVE?\b.*\bSE\b/i, /\b6429\s*86(TH)?\s*AVE?\b.*\bSE\b/i];
 const isOwnSite = s => OWN_SITES.some(re => re.test(s.address || ""));
-let LEFT_OUT = [];
+let LEFT_OUT = [], HIST = null, REVIEW = null, LAST_FILES = [];
+const alertLoad = t => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">${esc(t)}</p>`);
 function setStops(list) { LEFT_OUT = []; STOPS = list; RESULT = null; selRun = new Set(); showStops(); }
 function showStops() {
   LEFT_OUT = LEFT_OUT.concat(STOPS.filter(isOwnSite)); STOPS = STOPS.filter(s => !isOwnSite(s));
   const byRoute = {}; for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
   STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
   const rs = Object.entries(byRoute).sort();
-  $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" onclick="document.querySelector('[data-s=addr]').click()">Next: check addresses</button></p>`;
+  $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" data-s="${STEP_ORDER[1]}">Next: ${STEP_LABEL[STEP_ORDER[1]]} ›</button></p>`;
+  if (DIV === "propane") $("#loadSum").insertAdjacentHTML("beforeend", histLine());
   $("#loadSum").insertAdjacentHTML("beforeend", `<p><button class="sec" id="freqBtn">Map: visits per week</button></p><div id="freqPanel"></div>`);
   $("#freqBtn").onclick = () => drawFreqPanel("#freqPanel", false);
   if (LEFT_OUT.length) $("#loadSum").insertAdjacentHTML("afterbegin", `<p class="mut" style="margin-top:0">Left out ${LEFT_OUT.length} Super Save shop/yard call${LEFT_OUT.length > 1 ? "s" : ""} (6025 90 Ave SE, 6429 86 Ave SE): ${LEFT_OUT.map(s => esc(s.route) + " seq " + s.seq).join(", ")}. Keep these as they are in your system.</p>`);
+}
+
+// ---------- propane: service history (Propane Service Report, psr407) ----------
+// Minimal .xlsx reader (zip + XML) so no third-party spreadsheet library is needed.
+async function xlsxRows(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("not an .xlsx file");
+  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const files = {};
+  for (let k = 0; k < n; k++) {
+    const meth = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    files[new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl))] = { meth, csize, off }; p += 46 + nl + xl + cl;
+  }
+  const read = async name => { const f = files[name]; if (!f) return null; const lh = f.off, start = lh + 30 + dv.getUint16(lh + 26, true) + dv.getUint16(lh + 28, true), data = u8.subarray(start, start + f.csize);
+    if (f.meth === 0) return new TextDecoder().decode(data);
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text(); };
+  const X = t => new DOMParser().parseFromString(t, "application/xml");
+  const ss = []; const sst = await read("xl/sharedStrings.xml");
+  if (sst) X(sst).querySelectorAll("si").forEach(si => ss.push([...si.getElementsByTagName("t")].map(t => t.textContent).join("")));
+  const sheetName = Object.keys(files).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0]; if (!sheetName) throw new Error("no sheet found");
+  const rows = [];
+  X(await read(sheetName)).querySelectorAll("sheetData > row").forEach(r => { const row = [];
+    r.querySelectorAll("c").forEach(c => { const ref = c.getAttribute("r") || ""; let col = 0; for (const ch of ref.replace(/\d+/g, "")) col = col * 26 + ch.charCodeAt(0) - 64; col--;
+      const t = c.getAttribute("t"), v = c.querySelector("v"); let val = v ? v.textContent : null;
+      if (t === "s") val = ss[+val]; else if (t === "inlineStr") val = [...c.getElementsByTagName("t")].map(x => x.textContent).join(""); else if (t !== "str" && val != null && val !== "" && !isNaN(val)) val = +val;
+      row[col < 0 ? row.length : col] = val; });
+    rows.push(row); });
+  return rows;
+}
+function csvRows(t) { return t.replace(/\r/g, "").split("\n").map(l => { const out = []; let cur = "", q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === "," && !q) { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out.map(x => x !== "" && !isNaN(x) ? +x : x); }); }
+const custKey = c => String(c == null ? "" : c).trim().replace(/^-/, "").replace(/\.0$/, "").replace(/-/g, "").toUpperCase();
+const siteKey = (c, l) => custKey(c) + "|" + (parseInt(l, 10) || 0);
+async function readHistory(f) {
+  const rows = /\.csv$/i.test(f.name) ? csvRows(await f.text()) : await xlsxRows(await f.arrayBuffer());
+  const SIZES = ["20", "30", "33", "40", "43", "60", "100", "5", "10"], recs = [];
+  const toDate = v => { if (typeof v === "number" && v > 20000) return new Date(Date.UTC(1899, 11, 30) + v * 864e5); const m = String(v || "").match(/^(\d\d)\/(\d\d)\/(\d\d)$/); return m ? new Date(Date.UTC(2000 + +m[1], +m[2] - 1, +m[3])) : null; };
+  for (const r of rows) { if (!r || r[0] == null) continue; const d = toDate(r[4]); if (!d || !/\d/.test(String(r[0]))) continue;
+    const cyl = {}; SIZES.forEach((z, i) => { const v = +r[7 + i * 2] || 0; if (v) cyl[z] = v; });
+    // the report splits "150469-CAL  2" across Customer and Loc: letters at the start of Loc belong to the customer number
+    const lm = String(r[1] == null ? "" : r[1]).trim().match(/^([A-Z]*)\s*(\d*)$/i) || ["", "", ""], cust = String(r[0]) + (lm[1] || ""), loc = parseInt(lm[2], 10) || 0;
+    recs.push({ key: siteKey(cust, loc), cust: custKey(cust), loc, name: String(r[2] || "").trim(), address: String(r[3] || "").trim(), date: d, litres: +r[5] || 0, expl: String(r[6] || "").trim(), cyl }); }
+  if (!recs.length) throw new Error("no deliveries found. Is this the Propane Service Report?");
+  const ds = recs.map(x => +x.date); return { file: f.name, recs, from: new Date(Math.min(...ds)), to: new Date(Math.max(...ds)) };
+}
+const fmtD = d => d.toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+function histLine() { return HIST ? `<p class="histok">📈 Service history: <b>${esc(HIST.file)}</b> · ${HIST.recs.length} deliveries, ${fmtD(HIST.from)} to ${fmtD(HIST.to)}</p>`
+  : `<p class="warnline">Add the Propane Service Report (.xlsx) too, so Customer Review can suggest frequencies.</p>`; }
+function showHistOnly() { $("#loadSum").innerHTML = histLine() + '<p class="mut">Now add the route .txt files.</p>'; }
+
+// ---------- propane: customer review ----------
+// Usable litres on site, read from the call note: "4X80GAL", "1X1000G", "6X33LB", "20/33CYL". Tanks fill to 80%.
+function siteCapacity(note) {
+  const n = String(note || "").toUpperCase(); let L = 0; const parts = [];
+  for (const m of n.matchAll(/(\d+)\s*X\s*(\d+)\s*(USG|GAL|G\b|LBS?)/g)) { const q = +m[1], z = +m[2];
+    if (/LB/.test(m[3])) { L += q * z / 1.13; parts.push(`${q}×${z} lb`); } else { L += q * z * 3.785 * 0.8; parts.push(`${q}×${z} gal`); } }
+  for (const m of n.matchAll(/(\d+)\s*\/\s*(\d+)\s*(?:LB\s*)?CYL/g)) { L += +m[1] * +m[2] / 1.13; parts.push(`${m[1]}×${m[2]} lb`); }
+  return { L: Math.round(L), text: parts.join(", ") };
+}
+const DAYS7 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const FREQ_OPTS = [["5x", "5× a week (Mon–Fri)"], ["3x", "3× a week (Mon, Wed, Fri)"], ["2x", "2× a week"], ["W", "Weekly"], ["B", "Every 2 weeks"], ["T", "Every 3 weeks"], ["M", "Monthly"], ["OC", "On call (not routed)"]];
+const LADDER = ["5x", "3x", "2x", "W", "B", "T", "M"];
+function levelOf(freq, ndays) { if (freq === "O") return "OC"; if (ndays >= 5) return "5x"; if (ndays >= 3) return "3x"; if (ndays === 2) return "2x"; return { B: "B", T: "T", M: "M" }[freq] || "W"; }
+const freqLabel = lv => (FREQ_OPTS.find(o => o[0] === lv) || [lv, lv])[1];
+function buildReview() {
+  const sites = new Map();
+  for (const s of STOPS) { const k = siteKey(s.customer, s.loc_no); if (!sites.has(k)) sites.set(k, { key: k, name: s.name, address: s.address, customer: s.customer, loc: s.loc_no, freq: s.freq, days: new Set(), note: s.notes, stops: [] });
+    const x = sites.get(k); s.days.forEach(d => x.days.add(d)); x.stops.push(s); }
+  const byKey = new Map(); (HIST ? HIST.recs : []).forEach(r => { if (!byKey.has(r.key)) byKey.set(r.key, []); byKey.get(r.key).push(r); });
+  const rows = [];
+  for (const x of sites.values()) {
+    const v = (byKey.get(x.key) || []).sort((a, b) => a.date - b.date), real = v.filter(r => r.litres > 0), cap = siteCapacity(x.note);
+    const nsr = v.filter(r => /^tank level/i.test(r.expl)).length, off = real.filter(r => !x.days.has(DAYS7[r.date.getUTCDay()])).length;
+    const avgL = real.length ? real.reduce((a, r) => a + r.litres, 0) / real.length : 0, fill = cap.L && real.length ? avgL / cap.L : null;
+    let trend = 0; if (real.length >= 4) { const h = Math.floor(real.length / 2), m1 = real.slice(0, h).reduce((a, r) => a + r.litres, 0) / h, m2 = real.slice(h).reduce((a, r) => a + r.litres, 0) / (real.length - h); trend = m1 ? (m2 - m1) / m1 : 0; }
+    const up = [], down = [], look = [];
+    if (off >= 2) up.push(`${off} deliveries on days it isn't routed (likely ran out and called in)`);
+    if (fill != null && fill > 0.85 && fill <= 1.2) up.push(`tanks run nearly empty: fills average ${Math.round(fill * 100)}% of the tanks`);
+    if (fill != null && fill < 0.3 && real.length >= 2 && x.freq !== "M") down.push(`small fills: only ${Math.round(fill * 100)}% of the tanks on average`);
+    if (nsr >= 2 && nsr >= v.length / 2) down.push(`${nsr} of ${v.length} visits were "tank level, no service required"`);
+    if (trend > 0.3) look.push(`litres per fill up ${Math.round(trend * 100)}% from early to late in the period`);
+    if (fill != null && fill > 1.2) look.push(`fills are bigger than the tanks in the note (${cap.text}). Check the equipment note`);
+    if (!v.length && "WB".includes(x.freq)) look.push("on the route but no deliveries in the history");
+    if (!cap.L) look.push("tank sizes not in the call note");
+    const lv = levelOf(x.freq, x.days.size), i = LADDER.indexOf(lv);
+    let sug = "keep", to = lv;
+    if (up.length && !down.length) { sug = "up"; to = i > 0 ? LADDER[i - 1] : lv; }
+    else if (down.length && !up.length) { sug = "down"; to = i > -1 && i < LADDER.length - 1 ? LADDER[i + 1] : lv; }
+    else if (up.length || down.length || look.length) sug = "review";
+    rows.push({ ...x, days: [...x.days], v, real, nsr, off, avgL, fill, trend, cap, lv, sug, to, why: [...up, ...down, ...look], pick: (REVIEW && REVIEW.picks[x.key]) || to });
+  }
+  // customers serviced in the history but on no route
+  const extra = [...byKey.entries()].filter(([k]) => !sites.has(k)).map(([k, v]) => ({ key: k, name: v[0].name, address: v[0].address, customer: v[0].cust, loc: v[0].loc, v, real: v.filter(r => r.litres > 0), extra: true, lv: "OC", sug: "review", pick: (REVIEW && REVIEW.picks[k]) || "OC",
+    why: [`${v.length} deliveries but not on any route`], avgL: 0, nsr: 0, off: v.length, days: [], cap: { L: 0, text: "" }, trend: 0, fill: null }));
+  return { rows: rows.concat(extra), picks: REVIEW ? REVIEW.picks : {}, filter: REVIEW ? REVIEW.filter : "attn", applied: REVIEW ? REVIEW.applied : null };
+}
+const SUG = { up: ["▲ More visits", "sug-up"], down: ["▼ Fewer visits", "sug-down"], review: ["● Review", "sug-rev"], keep: ["✓ Keep", "sug-keep"] };
+function renderReview() {
+  if (DIV !== "propane") return;
+  if (!STOPS.length) { $("#revBody").innerHTML = '<div class="card"><span class="mut">Upload the route .txt files first.</span></div>'; return; }
+  if (!HIST) { $("#revBody").innerHTML = '<div class="card"><span class="mut">Upload the Propane Service Report (.xlsx) on the Upload step to see suggestions.</span></div>'; return; }
+  if (!REVIEW) REVIEW = buildReview();
+  const R = REVIEW, cnt = { attn: 0, up: 0, down: 0, review: 0, keep: 0, extra: 0, all: R.rows.length };
+  R.rows.forEach(r => { cnt[r.sug]++; if (r.extra) cnt.extra++; if (r.sug !== "keep") cnt.attn++; });
+  const changed = R.rows.filter(r => r.pick !== r.lv).length;
+  const vis = R.rows.filter(r => R.filter === "all" || (R.filter === "attn" ? r.sug !== "keep" : R.filter === "extra" ? r.extra : r.sug === R.filter && !r.extra))
+    .sort((a, b) => ["up", "down", "review", "keep"].indexOf(a.sug) - ["up", "down", "review", "keep"].indexOf(b.sug) || a.name.localeCompare(b.name));
+  const opts = sel => FREQ_OPTS.map(([k, l]) => `<option value="${k}"${k === sel ? " selected" : ""}>${l}</option>`).join("");
+  const fillBar = r => r.fill == null ? '<span class="mut">–</span>' : `<div class="fillbar"><i style="width:${Math.min(100, Math.round(r.fill * 100))}%" class="${r.fill > 1.2 ? "odd" : r.fill > 0.85 ? "hi" : r.fill < 0.3 ? "lo" : ""}"></i></div><small>${Math.round(r.fill * 100)}% of tanks</small>`;
+  $("#revBody").innerHTML = `
+  <div class="revstats">${[["attn", "Needs a look"], ["up", "More visits"], ["down", "Fewer visits"], ["review", "Review"], ["extra", "Not on a route"], ["keep", "Keep as is"], ["all", "All sites"]].map(([k, l]) =>
+    `<button data-rf="${k}" class="${R.filter === k ? "on" : ""} rf-${k}"><b>${cnt[k]}</b><span>${l}</span></button>`).join("")}</div>
+  <p class="mut" style="font-size:13px;margin:6px 0 10px">History: ${esc(HIST.file)}, ${fmtD(HIST.from)} to ${fmtD(HIST.to)}. More months give better suggestions. Fill % uses the tank sizes in each call note, counting 80% of each tank as usable.</p>
+  <div class="card" style="padding:0;overflow:auto;max-height:62vh"><table class="revtbl"><thead><tr><th>Site</th><th>Tanks on site</th><th>Now</th><th class="n">Deliveries</th><th>Avg fill</th><th>Suggestion</th><th>New frequency</th></tr></thead><tbody>
+  ${vis.map(r => `<tr data-k="${esc(r.key)}" class="${r.pick !== r.lv ? "chg" : ""}"><td><b>${esc(r.name)}</b><div class="tag">${esc(r.address)} · #${esc(String(r.customer).replace(/-$/, ""))}-${esc(r.loc)}</div></td>
+    <td>${r.cap.text ? esc(r.cap.text) + `<div class="tag">${r.cap.L.toLocaleString()} L usable</div>` : '<span class="mut">not in note</span>'}</td>
+    <td>${esc(freqLabel(r.lv))}<div class="tag">${esc(r.days.join(", ") || "not routed")}</div></td>
+    <td class="n">${r.v.length}${r.off ? `<div class="tag">${r.off} off-schedule</div>` : ""}${r.nsr ? `<div class="tag">${r.nsr} no service</div>` : ""}</td>
+    <td>${fillBar(r)}${r.real.length ? `<div class="tag">${Math.round(r.avgL)} L avg${r.trend > 0.3 ? " · ▲ rising" : r.trend < -0.3 ? " · ▼ falling" : ""}</div>` : ""}</td>
+    <td><span class="sug ${SUG[r.sug][1]}">${SUG[r.sug][0]}</span>${r.why.length ? `<div class="why">${r.why.map(esc).join("<br>")}</div>` : ""}</td>
+    <td><select data-pick="${esc(r.key)}">${opts(r.pick)}</select></td></tr>`).join("") || '<tr><td colspan="7" class="mut" style="padding:14px">Nothing here.</td></tr>'}
+  </tbody></table></div>
+  <div class="revapply"><button class="act" id="revApply"${changed ? "" : " disabled"}>Apply ${changed} change${changed === 1 ? "" : "s"}</button><button class="sec" id="revReset">Reset to suggestions</button><span class="mut" id="revMsg">${R.applied ? esc(R.applied) : ""}</span></div>`;
+  $("#revBody").querySelectorAll("[data-rf]").forEach(b => b.onclick = () => { R.filter = b.dataset.rf; renderReview(); });
+  $("#revBody").querySelectorAll("select[data-pick]").forEach(el => el.onchange = () => { const r = R.rows.find(x => x.key === el.dataset.pick); r.pick = el.value; R.picks[r.key] = el.value; renderReview(); });
+  $("#revReset").onclick = () => { R.rows.forEach(r => { r.pick = r.to || r.lv; R.picks[r.key] = r.pick; }); renderReview(); };
+  $("#revApply").onclick = applyReview;
+}
+function daysFor(lv, cur) { // which days a site gets at the new frequency
+  const has = d => cur.includes(d), one = cur.find(d => ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(d)) || cur[0] || "Mon";
+  if (lv === "5x") return ["Mon", "Tue", "Wed", "Thu", "Fri"]; if (lv === "3x") return ["Mon", "Wed", "Fri"];
+  if (lv === "2x") return has("Tue") || has("Fri") ? ["Tue", "Fri"] : ["Mon", "Thu"];
+  return [one];
+}
+function applyReview() {
+  const R = REVIEW, ch = R.rows.filter(r => r.pick !== r.lv); if (!ch.length) return;
+  const byKey = new Map(ch.map(r => [r.key, r])); let out = [], added = 0, removed = 0;
+  const done = new Set();
+  for (const s of STOPS) { const k = siteKey(s.customer, s.loc_no), r = byKey.get(k); if (!r) { out.push(s); continue; } if (done.has(k)) continue; done.add(k);
+    if (r.pick === "OC") { removed += r.stops.length; continue; }
+    const days = daysFor(r.pick, r.days), fq = ["B", "T", "M"].includes(r.pick) ? r.pick : "W";
+    days.forEach(d => { const old = r.stops.find(x => x.route_day === d) || r.stops[0]; out.push({ ...old, days: days.slice(), freq: fq, route_day: d, route: (DAYS7.indexOf(d) || 7) + old.area, review: freqLabel(r.lv) + " → " + freqLabel(r.pick) }); });
+    added += days.length - r.stops.length;
+  }
+  for (const r of ch) if (r.extra && r.pick !== "OC") { // a called-in customer gets a place on the routes
+    const days = daysFor(r.pick, []), fq = ["B", "T", "M"].includes(r.pick) ? r.pick : "W", area = (STOPS[0] || {}).area || "CB1";
+    days.forEach(d => out.push({ route: (DAYS7.indexOf(d) || 7) + area, seq: 999, customer: r.customer + "-", loc_no: String(r.loc), name: r.name, description: "", address: r.address, postal: "", owns: "", serial: "", toilet_type: "", freq: fq, freq_days: "", start: "", next_service: "",
+      days: days.slice(), notes: "Added from Customer Review (was not on a route)", file: "", route_day: d, area, review: "Not routed → " + freqLabel(r.pick) }));
+    added += days.length;
+  }
+  STOPS = out; RESULT = null; selRun = new Set(); showStops();
+  const msg = `Applied ${ch.length} change${ch.length === 1 ? "" : "s"}: ${STOPS.length} calls now (${added >= removed ? "+" : ""}${added - removed}). The Route Generator will use these.`;
+  REVIEW = null; REVIEW = buildReview(); REVIEW.applied = msg; renderReview();
+  if (window.Cloud) Cloud.saveImport(LAST_FILES.concat([{ name: "customer-review" }])).catch(e => alertLoad("Could not save this import: " + e.message));
 }
 
 // addresses
@@ -1615,19 +1824,24 @@ async function locate(c) {
 }
 
 // build
-// build settings: trucks-per-day boxes, effort buttons, remember choices in this browser
-(function () {
-  const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], box = $("#dayBoxes"), hid = $("#pRunsDay");
-  const ids = ["pMin", "pMax", "pSvc", "pShift", "pSatMin", "pBalance", "pCompact", "pSameDay", "pRuns", "pIter", "pRunsDay"];
-  try { const sv = JSON.parse(localStorage.getItem("ssBuildV1") || "{}"); ids.forEach(id => { if (sv[id] != null && $("#" + id)) $("#" + id).value = sv[id]; }); } catch (e) {}
-  const save = () => { const o = {}; ids.forEach(id => { o[id] = $("#" + id).value; }); localStorage.setItem("ssBuildV1", JSON.stringify(o)); };
-  const vals = hid.value.split(/[ ,]+/);
-  box.innerHTML = names.map((n, i) => `<label class="daybox"><span>${n}</span><input type="number" min="0" max="9" data-dn="${i}" value="${vals[i] || 0}"></label>`).join("");
-  box.querySelectorAll("input").forEach(el => el.oninput = () => { hid.value = [...box.querySelectorAll("input")].map(x => +x.value || 0).join(","); save(); });
-  const seg = $("#iterSeg"), mark = () => seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.it === $("#pIter").value));
-  seg.querySelectorAll("button").forEach(b => b.onclick = () => { $("#pIter").value = b.dataset.it; mark(); save(); }); mark();
-  ids.forEach(id => { const el = $("#" + id); if (el) el.addEventListener("change", save); });
-})();
+// build settings: trucks-per-day boxes, effort buttons, remembered in this browser for each division
+const BUILD_IDS = ["pMin", "pMax", "pSvc", "pShift", "pSatMin", "pBalance", "pCompact", "pSameDay", "pRuns", "pIter", "pRunsDay"];
+const BUILD_DEFAULTS = { toilet: { pMin: 40, pMax: 60, pSvc: 8, pShift: 10, pSatMin: 30, pRunsDay: "3,2,3,2,3,1" },
+  propane: { pMin: 25, pMax: 60, pSvc: 10, pShift: 10, pSatMin: "", pRunsDay: "1,1,1,0,1,0" } };
+const buildKey = d => d === "toilet" ? "ssBuildV1" : "ssBuildV1:" + d;
+function saveBuild() { if (!DIV) return; const o = {}; BUILD_IDS.forEach(id => { o[id] = $("#" + id).value; }); localStorage.setItem(buildKey(DIV), JSON.stringify(o)); }
+function loadBuild(d) {
+  const def = BUILD_DEFAULTS[d] || BUILD_DEFAULTS.toilet; let sv = {}; try { sv = JSON.parse(localStorage.getItem(buildKey(d)) || "{}"); } catch (e) {}
+  BUILD_IDS.forEach(id => { const v = sv[id] != null ? sv[id] : def[id]; if (v != null && $("#" + id)) $("#" + id).value = v; });
+  const vals = $("#pRunsDay").value.split(/[ ,]+/);
+  $("#dayBoxes").innerHTML = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((n, i) => `<label class="daybox"><span>${n}</span><input type="number" min="0" max="9" data-dn="${i}" value="${vals[i] || 0}"></label>`).join("");
+  $("#dayBoxes").querySelectorAll("input").forEach(el => el.oninput = () => { $("#pRunsDay").value = [...$("#dayBoxes").querySelectorAll("input")].map(x => +x.value || 0).join(","); saveBuild(); });
+  markIter();
+}
+function markIter() { $("#iterSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.it === $("#pIter").value)); }
+$("#iterSeg").querySelectorAll("button").forEach(b => b.onclick = () => { $("#pIter").value = b.dataset.it; markIter(); saveBuild(); });
+BUILD_IDS.forEach(id => { const el = $("#" + id); if (el) el.addEventListener("change", saveBuild); });
+loadBuild("toilet");
 // Route Generator flow: 1 create/optimize, 2 how, 3 trucks (all new only), 4 preferences
 const FLOW = Object.assign({ a: "", c: "", o: "", n: 1, codes: [] }, (() => { try { return JSON.parse(localStorage.getItem("ssFlowV1") || "{}"); } catch (e) { return {}; } })());
 const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -1665,7 +1879,7 @@ $("#modeCreate").onclick = e => { const b = e.target.closest("button"); if (b) {
 $("#modeOpt").onclick = e => { const b = e.target.closest("button"); if (b) { FLOW.o = b.dataset.v; flowRender(); } };
 $("#addN").onchange = () => { FLOW.n = +$("#addN").value; flowRender(); };
 $("#pMin").addEventListener("change", flowRender);
-document.querySelector('.stepbar button[data-s="build"]').addEventListener("click", flowRender); document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-s="build"]')) flowRender(); });
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-s="build"]')) flowRender(); });
 flowRender();
 if (localStorage.getItem("ssKeepCust") != null) $("#pKeepCust").value = localStorage.getItem("ssKeepCust");
 function runsPerDayOpt() { // "3,2,3,2,3,1" -> {1:3,2:2,3:3,4:2,5:3,6:1}
@@ -1697,18 +1911,20 @@ $("#buildBtn").onclick = async () => {
     // current routes as driven today
     const cur = {}; for (const s of STOPS) (cur[s.route] = cur[s.route] || []).push(s);
     const current = Object.entries(cur).map(([r, x]) => { x.sort((a, b) => a.seq - b.seq); const L = x.map(s => s.loc); return { name: r, day: DIDX[x[0].route_day], stops: x.map(s => s.id), calls: x.length, dur: RouteOpt.routeCost(MX.dur, L), dist: RouteOpt.routeCost(MX.dist, L) }; });
-    let runs;
+    let runs, unplaced = [];
     msg("Optimizing…"); await new Promise(r => setTimeout(r, 30));
     if (MODE === "order") {
       runs = Object.entries(cur).map(([r, x]) => { const L = [...new Set(x.map(s => s.loc))]; const Ml = [0, ...L].map(a => [0, ...L].map(b => MX.dur[a][b])); const ord = RouteCore.solveTSP(Ml); const locs = ord.map(k => L[k - 1]);
         return { name: r, day: DIDX[x[0].route_day], stops: locs.flatMap(l => x.filter(s => s.loc === l).sort((a, b) => a.seq - b.seq).map(s => s.id)) }; });
     } else {
-      runs = RouteOpt.solve(calls, MX.dur, P).filter(r => r.stops.length);
+      const sol = RouteOpt.solve(calls, MX.dur, P); unplaced = sol.unplaced || []; runs = sol.filter(r => r.stops.length);
       nameRuns(runs, coords);
       if (MODE === "add") { const left = FLOW.codes.map(c => c.trim().toUpperCase()); for (const r of runs) if (r.fresh) { const k = left.findIndex(c => +c[0] % 7 === r.day % 7); if (k > -1) { r.name = left[k]; left.splice(k, 1); } } }
     }
     runs.forEach(r => { const L = r.stops.map(id => STOPS[id].loc); r.dur = RouteOpt.routeCost(MX.dur, L); r.dist = RouteOpt.routeCost(MX.dist, L); r.calls = r.stops.length; });
-    RESULT = { runs, current, P, MX, coords, approx: MX.approx }; selRun = new Set(); viewOld = false; viewFreq = false;
+    RESULT = { runs, current, P, MX, coords, approx: MX.approx, unplaced };
+    const un = unplaced.map(id => STOPS[id]);
+    $("#unplacedNote").innerHTML = un.length ? `<p class="warnline">⚠️ ${un.length} call${un.length > 1 ? "s" : ""} could not be placed because ${un.length > 1 ? "they need" : "it needs"} a day with no truck: ${un.map(x => esc(x.name + " (" + x.route_day + ", " + x.route + " seq " + x.seq + ")")).join("; ")}. Add a truck that day, or change ${un.length > 1 ? "them" : "it"} in Customer Review.</p>` : ""; selRun = new Set(); viewOld = false; viewFreq = false;
     msg("Done."); show("out");
   } catch (e) { msg("Error: " + e.message); console.error(e); }
   $("#buildBtn").disabled = false;
@@ -1881,7 +2097,8 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, openSavedPlan, csv, download, esc, DN };
+window.APP = { get DIV() { return DIV; }, get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, openSavedPlan, csv, download, esc, DN };
+setDiv(sessionStorage.getItem("ssDiv") || "");
 document.dispatchEvent(new Event("app-ready"));
 }
 </script></body></html>

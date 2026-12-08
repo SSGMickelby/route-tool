@@ -65,7 +65,7 @@
   async function saveImport(files) {
     if (!me) return; const S = APP.STOPS;
     await pushSites();
-    const imp = must(await sb.from("imports").insert({ label: new Date().toLocaleString(), file_names: [...files].map(f => f.name), call_count: S.length, created_by: me.id }).select("id").single());
+    const imp = must(await sb.from("imports").insert({ division: APP.DIV || "toilet", label: new Date().toLocaleString(), file_names: [...files].map(f => f.name), call_count: S.length, created_by: me.id }).select("id").single());
     importId = imp.id; callIds = {};
     const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service, postal: s.postal || null, owns: s.owns || null, freq_days: s.freq_days || null, start_date: s.start || null, file_name: s.file || null }));
     let k = 0;
@@ -76,7 +76,7 @@
   // ---------- earlier uploads ----------
   async function listImports() {
     const box = document.getElementById("recentUploads"); if (!box) return;
-    const d = must(await sb.from("imports").select("id,label,call_count,file_names,created_at").order("id", { ascending: false }).limit(8));
+    const d = must(await sb.from("imports").select("id,label,call_count,file_names,created_at").eq("division", APP.DIV || "toilet").order("id", { ascending: false }).limit(8));
     if (!d.length) { box.innerHTML = '<span class="mut">No saved uploads yet.</span>'; return; }
     box.innerHTML = "<b>Saved uploads</b> <span class=\"mut\">(kept 90 days; uploads used by a saved plan are kept with the plan)</span><table style=\"margin-top:6px\">" + d.map((x, i) =>
       `<tr><td>${APP.esc(new Date(x.created_at).toLocaleString())}${i === 0 ? " <b>latest</b>" : ""}</td><td class="n">${x.call_count} calls · ${(x.file_names || []).length} files</td><td><button class="sec" data-imp="${x.id}" style="padding:3px 10px;font-size:13px">Load</button></td></tr>`).join("") + "</table>";
@@ -116,9 +116,9 @@
       const sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
       const totals = { runs: R.runs.length, calls: sum(R.runs, "calls"), drive_sec: sum(R.runs, "dur"), dist_m: sum(R.runs, "dist"), current: { runs: R.current.length, drive_sec: sum(R.current, "dur"), dist_m: sum(R.current, "dist") }, approx_times: !!R.approx };
       const settings = Object.assign({}, R.P); delete settings.coords;
-      const makeActive = $("#planActive").checked;
+      const makeActive = $("#planActive").checked && (APP.DIV || "toilet") === "toilet"; // drivers only get toilet plans for now
       if (makeActive) must(await sb.from("plans").update({ is_active: false }).eq("is_active", true));
-      const plan = must(await sb.from("plans").insert({ import_id: importId, name: $("#planName").value.trim() || "Plan " + new Date().toLocaleDateString(), settings, totals, is_active: makeActive, created_by: me.id }).select("id").single());
+      const plan = must(await sb.from("plans").insert({ division: APP.DIV || "toilet", import_id: importId, name: $("#planName").value.trim() || "Plan " + new Date().toLocaleDateString(), settings, totals, is_active: makeActive, created_by: me.id }).select("id").single());
       const runs = must(await sb.from("runs").insert(R.runs.map(r => ({ plan_id: plan.id, code: r.name, day: r.day || 7, drive_sec: Math.round(r.dur), dist_m: Math.round(r.dist) }))).select("id,code"));
       const rid = Object.fromEntries(runs.map(r => [r.code, r.id]));
       const stops = R.runs.flatMap(r => r.stops.map((id, k) => ({ run_id: rid[r.name], seq: (k + 1) * 10, call_id: callIds[id] })));
@@ -128,7 +128,7 @@
     } catch (err) { out("Could not save: " + err.message); }
   }
   async function loadPlans() {
-    const d = must(await sb.from("plans").select("id,name,is_active,totals,created_at").order("created_at", { ascending: false }));
+    const d = must(await sb.from("plans").select("id,name,is_active,totals,created_at").eq("division", APP.DIV || "toilet").order("created_at", { ascending: false }));
     const h = s => s ? (s / 3600).toFixed(1) : "";
     $("#plansTbl").innerHTML = `<tr><th>Plan</th><th>Saved</th><th>Runs</th><th>Calls</th><th>Drive h/wk</th><th>Km/wk</th><th></th></tr>` + d.map(p => { const t = p.totals || {};
       return `<tr><td>${esc(p.name)} ${p.is_active ? '<span class="chip Good">active</span>' : ""}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td class="n">${t.runs ?? ""}</td><td class="n">${t.calls ?? ""}</td><td class="n">${h(t.drive_sec)}</td><td class="n">${t.dist_m ? Math.round(t.dist_m / 1000) : ""}</td>
@@ -355,5 +355,5 @@
       }).catch(() => {});
   }
 
-  window.Cloud = { sb, geoChanged, saveImport, pushSites, listImports, loadImport };
+  window.Cloud = { sb, geoChanged, saveImport, pushSites, listImports, loadImport, loadPlans };
 })();

@@ -4,27 +4,32 @@
   const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "postal",
     "owns", "serial", "toilet_type", "freq", "freq_days", "start", "next_service"];
+  const P_FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "serial", "freq", "freq_days", "start", "next_service"];
   const YARD = { label: "Yard - 6025 90 Ave SE", lat: 50.9705, lon: -113.9600 }; // refined by geocoder
 
   /* ---------------- parsing ---------------- */
   function parseReport(text, fileName) {
     const lines = text.replace(/\r/g, "").split("\n");
-    let spans = null, addrCol = 0, cur = null;
+    let spans = null, addrCol = 0, cur = null, fields = FIELDS;
     const stops = [];
     for (const ln of lines) {
-      if (ln.startsWith("---- ----")) {
+      if (/^-{4,6} -{4} -{6,}/.test(ln)) {
         spans = []; const re = /-+/g; let m;
         while ((m = re.exec(ln))) spans.push([m.index, m.index + m[0].length]);
         addrCol = spans[6][0];
+        // toilets (trr111) have 15 data columns; propane (psr401) has 12: no postal, owns or toilet type
+        fields = spans.length - 7 === P_FIELDS.length ? P_FIELDS : FIELDS;
         continue;
       }
       if (!spans) continue;
       if (/^\d[A-Z]{2}[A-Z0-9]\s/.test(ln)) {
         const rec = {};
-        FIELDS.forEach((k, i) => { rec[k] = (ln.slice(spans[i][0], spans[i][1]) || "").trim(); });
+        fields.forEach((k, i) => { rec[k] = (ln.slice(spans[i][0], spans[i][1]) || "").trim(); });
+        if (fields === P_FIELDS) { rec.postal = rec.postal || ""; rec.toilet_type = ""; rec.owns = ""; rec.division = "propane"; }
         rec.days = [];
+        const d0 = spans.length - 7;
         for (let d = 0; d < 7; d++) {
-          const c = ln.charAt(spans[15 + d][0]);
+          const c = ln.charAt(spans[d0 + d][0]);
           if (c.toLowerCase() === "x") rec.days.push(DAY_NAMES[d]);
         }
         rec.seq = parseInt(rec.seq, 10);
