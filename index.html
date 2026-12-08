@@ -921,15 +921,17 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
   $("#lgReset").onclick = async e => { e.preventDefault(); const email = $("#lgEmail").value.trim(); if (!email) return msg("Type your email first.");
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); msg(error ? error.message : "Check your email for a reset link."); };
   $("#signOut").onclick = () => sb.auth.signOut();
-  sb.auth.onAuthStateChange(async (ev, session) => {
+  // supabase-js can hang if the auth callback awaits other Supabase calls, so do the work just after it returns
+  sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => onAuth(ev, session), 0); });
+  async function onAuth(ev, session) {
     if (ev === "PASSWORD_RECOVERY") { const p = prompt("Set your password (at least 12 characters):"); if (p) { const { error } = await sb.auth.updateUser({ password: p }); alert(error ? error.message : "Password changed."); } }
     if (!session) { me = null; document.body.classList.remove("driver"); $("#login").style.display = "flex"; $("#signOut").style.display = "none"; $("#who").textContent = ""; return; }
     if (me && me.id === session.user.id) return;
-    me = session.user;
+    me = session.user; msg("Signed in. Loading…");
     if (INVITED && !sessionStorage.getItem("pwSet")) { let p = ""; while (p !== null && p.length < 12) p = prompt("Welcome! Choose a password (at least 12 characters):");
       if (p) { const { error } = await sb.auth.updateUser({ password: p }); alert(error ? error.message : "Password set. Use it with your email to sign in next time."); sessionStorage.setItem("pwSet", "1"); } }
     await start();
-  });
+  }
 
   async function start() {
     const prof = (await sb.from("profiles").select("full_name, role, active").eq("id", me.id).maybeSingle()).data;
