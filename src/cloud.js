@@ -13,9 +13,31 @@
   const must = r => { if (r.error) throw new Error(r.error.message); return r.data; };
 
   // ---------- auth ----------
-  $("#lgIn").onclick = async () => { msg("Signing in…"); const { error } = await sb.auth.signInWithPassword({ email: $("#lgEmail").value.trim(), password: $("#lgPass").value }); if (error) msg(error.message); };
-  $("#lgReset").onclick = async e => { e.preventDefault(); const email = $("#lgEmail").value.trim(); if (!email) return msg("Type your email first.");
+  const LOGIN_DOMAIN = "routes.supersave.ca"; // hidden internal emails for username-only accounts; no mail is sent there
+  const loginEmail = v => { v = v.trim(); return v.includes("@") ? v : v.toLowerCase() + "@" + LOGIN_DOMAIN; };
+  $("#lgIn").onclick = async () => { const u = $("#lgEmail").value.trim(); if (!u) return msg("Type your username.");
+    msg("Signing in…"); const { error } = await sb.auth.signInWithPassword({ email: loginEmail(u), password: $("#lgPass").value });
+    if (error) msg(/invalid/i.test(error.message) ? "Wrong username or password." : error.message); };
+  $("#lgPass").addEventListener("keydown", e => { if (e.key === "Enter") $("#lgIn").click(); });
+  $("#lgReset").onclick = async e => { e.preventDefault(); const email = $("#lgEmail").value.trim();
+    if (!email || !email.includes("@")) return msg("Ask the office (your admin) to reset your password.");
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); msg(error ? error.message : "Check your email for a reset link."); };
+  const pwGood = p => p.length >= 12 && /[A-Za-z]/.test(p) && /[0-9]/.test(p);
+  function forcePwChange() {
+    return new Promise(done => {
+      $("#pwChange").style.display = "flex"; $("#pwNew1").value = $("#pwNew2").value = ""; $("#pwMsg").textContent = "";
+      $("#pwSave").onclick = async () => {
+        const a = $("#pwNew1").value, b = $("#pwNew2").value, m = t => $("#pwMsg").textContent = t;
+        if (!pwGood(a)) return m("Use at least 12 characters, with letters and numbers.");
+        if (a !== b) return m("The two passwords don't match.");
+        m("Saving…"); $("#pwSave").disabled = true;
+        const { error } = await sb.auth.updateUser({ password: a });
+        if (error) { $("#pwSave").disabled = false; return m(/different|same/i.test(error.message) ? "Pick a password different from the starting one." : error.message); }
+        await sb.rpc("password_changed"); $("#pwSave").disabled = false;
+        $("#pwChange").style.display = "none"; done();
+      };
+    });
+  }
   $("#signOut").onclick = () => sb.auth.signOut();
   // supabase-js can hang if the auth callback awaits other Supabase calls, so do the work just after it returns
   sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => onAuth(ev, session), 0); });
@@ -30,8 +52,9 @@
   }
 
   async function start() {
-    const prof = (await sb.from("profiles").select("full_name, role, active").eq("id", me.id).maybeSingle()).data;
-    if (!prof || !prof.active) { msg("Your account is waiting for the admin to turn it on."); $("#login").style.display = "flex"; return; }
+    const prof = (await sb.from("profiles").select("full_name, role, active, must_change_password").eq("id", me.id).maybeSingle()).data;
+    if (!prof || !prof.active) { msg("Your account is turned off. Ask the office."); $("#login").style.display = "flex"; return; }
+    if (prof.must_change_password) { $("#login").style.display = "none"; await forcePwChange(); }
     if (prof.role === "driver") { role = "driver"; return startDriver(prof); }
     role = prof.role; $("#login").style.display = "none"; $("#signOut").style.display = "";
     $("#who").textContent = (prof.full_name || me.email) + " · " + role; $("#usersTab").style.display = role === "admin" ? "" : "none";
@@ -176,15 +199,58 @@
 
   // ---------- users (admin) ----------
   async function loadUsers() {
-    const d = must(await sb.from("profiles").select("id,full_name,role,active,created_at").order("created_at"));
-    $("#usersTbl").innerHTML = `<tr><th>Name / email</th><th>Role</th><th>On</th><th>Joined</th></tr>` + d.map(u => `<tr><td>${esc(u.full_name)}</td>
+    const d = must(await sb.from("profiles").select("id,full_name,username,role,active,must_change_password,created_at").order("created_at"));
+    USERNAMES = new Set(d.map(u => (u.username || "").toLowerCase()).filter(Boolean)); apPreview();
+    $("#usersTbl").innerHTML = `<tr><th>Name</th><th>Username</th><th>Role</th><th>On</th><th>Password</th><th>Joined</th></tr>` + d.map(u => `<tr><td>${esc(u.full_name)}</td><td>${u.username ? `<b>${esc(u.username)}</b>` : `<span class="mut">email login</span>`}</td>
       <td><select data-uid="${u.id}" data-f="role" ${u.id === me.id ? "disabled" : ""}>${["admin", "dispatcher", "driver"].map(r => `<option ${r === u.role ? "selected" : ""}>${r}</option>`).join("")}</select></td>
-      <td><input type="checkbox" data-uid="${u.id}" data-f="active" ${u.active ? "checked" : ""} ${u.id === me.id ? "disabled" : ""}></td><td>${new Date(u.created_at).toLocaleDateString()}</td></tr>`).join("");
-    $("#usersTbl").querySelectorAll("[data-uid]").forEach(el => el.onchange = async () => {
+      <td><input type="checkbox" data-uid="${u.id}" data-f="active" ${u.active ? "checked" : ""} ${u.id === me.id ? "disabled" : ""}></td>
+      <td>${u.must_change_password ? `<span class="mut" style="font-size:12px">not changed yet</span> ` : ""}${u.id === me.id ? "" : `<button class="sec" data-reset="${u.id}" data-name="${esc(u.full_name)}">Reset</button>`}</td>
+      <td>${new Date(u.created_at).toLocaleDateString()}</td></tr>`).join("");
+    $("#usersTbl").querySelectorAll("[data-f]").forEach(el => el.onchange = async () => {
       const v = el.dataset.f === "active" ? el.checked : el.value;
       const { error } = await sb.from("profiles").update({ [el.dataset.f]: v }).eq("id", el.dataset.uid); if (error) { alert(error.message); loadUsers(); } });
+    $("#usersTbl").querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
+      const p = prompt("New starting password for " + b.dataset.name + " (12+ characters, letters and numbers). They will have to change it when they sign in.");
+      if (p == null) return; if (!pwGood(p)) return alert("Use at least 12 characters, with letters and numbers.");
+      const r = await callAdmin({ action: "reset", user_id: b.dataset.reset, password: p });
+      alert(r.error ? "Could not reset: " + r.error : "Done. Give " + b.dataset.name + " the new starting password in person."); loadUsers(); });
   }
-
+  let USERNAMES = new Set();
+  async function callAdmin(body) {
+    const { data, error } = await sb.functions.invoke("admin-users", { body });
+    if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (e) {} return { error: m }; }
+    return data || {};
+  }
+  function parsePeople(text) {
+    const used = new Set(USERNAMES), out = [];
+    for (let line of text.split(/\n/)) {
+      line = line.trim(); if (!line) continue;
+      let role = "driver"; const m = line.match(/\s*[-–—]\s*(dispatcher|admin|driver)\s*$/i);
+      if (m) { role = m[1].toLowerCase(); line = line.slice(0, m.index).trim(); }
+      const name = line.replace(/\s+/g, " "); const parts = name.toLowerCase().normalize("NFD").replace(/[^a-z\s]/g, "").split(" ").filter(Boolean);
+      if (!parts.length) continue;
+      let base = parts.length > 1 ? parts[0][0] + parts[parts.length - 1] : parts[0]; if (base.length < 3) base = (base + "user").slice(0, 4);
+      let u = base, n = 2; while (used.has(u)) u = base + n++; used.add(u);
+      out.push({ full_name: name, username: u, role });
+    }
+    return out;
+  }
+  function apPreview() {
+    const ppl = parsePeople($("#apNames").value);
+    $("#apPreview").innerHTML = ppl.length ? `<table class="revtbl"><tr><th>Name</th><th>Username</th><th>Role</th></tr>` + ppl.map(p => `<tr><td>${esc(p.full_name)}</td><td><b>${esc(p.username)}</b></td><td>${p.role}</td></tr>`).join("") + `</table>` : "";
+  }
+  $("#apNames").addEventListener("input", apPreview);
+  $("#apCreate").onclick = async () => {
+    const ppl = parsePeople($("#apNames").value), pass = $("#apPass").value, m = t => $("#apMsg").textContent = t;
+    if (!ppl.length) return m("Type at least one name.");
+    if (!pwGood(pass)) return m("Starting password: at least 12 characters, with letters and numbers.");
+    $("#apCreate").disabled = true; m("Creating " + ppl.length + " accounts…");
+    const r = await callAdmin({ action: "create", people: ppl, password: pass }); $("#apCreate").disabled = false;
+    if (r.error) return m("Could not create: " + r.error);
+    const bad = (r.results || []).filter(x => !x.ok), good = (r.results || []).length - bad.length;
+    m(good + " created." + (bad.length ? " Not created: " + bad.map(x => x.username + " (" + x.error + ")").join(", ") : ""));
+    if (!bad.length) { $("#apNames").value = ""; } $("#apPass").value = ""; loadUsers();
+  };
 
   // ---------- driver assignments (dispatcher) ----------
   const DNAME = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
