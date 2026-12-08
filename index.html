@@ -27,6 +27,7 @@ header button.on{background:#fff;color:var(--brand2);box-shadow:0 1px 4px rgba(0
 .dstop .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.dstop .btns a,.dstop .btns button{flex:1;min-width:90px;text-align:center;text-decoration:none;border:0;border-radius:10px;padding:13px 10px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .dstop .btns a.b-nav,.dstop .btns a.b-nav:visited{background:var(--accent);color:#fff}.b-done{background:var(--good);color:#fff}.b-skip{background:var(--track);color:var(--ink)}
 .dstop.next .nm{font-size:21px}.dstop.next .ad{font-size:18px;font-weight:600}.dstop.next .btns a,.dstop.next .btns button{padding:16px 10px;font-size:18px}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:stretch}.b-navico{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--card);border:2px solid var(--accent);border-radius:14px;text-decoration:none;color:var(--accent);font-weight:800;font-size:14px;padding:8px 4px}.b-navico:active{transform:translateY(1px)}
 #drvMap{height:55vh;min-height:300px;border-radius:14px;margin:4px 0 12px;display:none}
 main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:calc(100vh - 66px)}
 #left{overflow:auto;padding:20px 22px}#map{height:100%}
@@ -1169,11 +1170,17 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::before{c
     const c = st.calls[0], names = [...new Set(st.calls.map(x => x.name))];
     const notes = [...new Set(st.calls.map(x => [x.description, x.notes].filter(Boolean).join(" · ")).filter(Boolean))];
     const tag = st.state !== "todo" ? ' <span class="chip Good">visited</span>' : "";
-    return `<div class="dstop ${isNext ? "next" : ""} ${st.state}" data-i="${i}"><div class="nm"><span class="num">${i + 1}</span>${esc(names.join(" / "))}${tag}</div>
+    const info = `<div class="nm"><span class="num">${i + 1}</span>${esc(names.join(" / "))}${tag}</div>
       <div class="ad">${esc(c.raw_address)}</div><div class="un">${st.calls.length} unit${st.calls.length > 1 ? "s" : ""}: ${st.calls.map(x => "Loc " + esc(x.loc_no) + (x.freq && x.freq !== "W" ? " (" + esc(x.freq) + ")" : "")).join(", ")} · Cust ${esc(c.customer_no)}</div>
-      ${notes.length ? `<div class="nt">${notes.map(esc).join("<br>")}</div>` : ""}
-      <div class="btns"><a class="b-nav" href="${navUrl(st)}" target="_blank" rel="noopener" data-go="${i}">${isNext || st.state !== "todo" ? "Navigate" : "Navigate here instead"}</a>${st.state === "todo" ? (isNext ? `<button class="b-done" data-done="${i}">Next stop ➜</button>` : "") : `<button class="b-skip" data-undo="${i}">Back</button>`}</div></div>`;
+      ${notes.length ? `<div class="nt">${notes.map(esc).join("<br>")}</div>` : ""}`;
+    if (isNext && st.state === "todo") // featured stop: details left, big map-pin Navigate button right, Next stop full width below
+      return `<div class="dstop next" data-i="${i}"><div class="dgrid"><div class="dinfo">${info}</div>
+        <a class="b-navico" href="${navUrl(st)}" target="_blank" rel="noopener" data-go="${i}" aria-label="Navigate with Google Maps">${PIN}<span>Navigate</span></a></div>
+        <div class="btns"><button class="b-done" data-done="${i}" style="flex:1 1 100%">Next stop ➜</button></div></div>`;
+    return `<div class="dstop ${isNext ? "next" : ""} ${st.state}" data-i="${i}">${info}
+      <div class="btns"><a class="b-nav" href="${navUrl(st)}" target="_blank" rel="noopener" data-go="${i}">${isNext || st.state !== "todo" ? "Navigate" : "Navigate here instead"}</a>${st.state === "todo" ? "" : `<button class="b-skip" data-undo="${i}">Back</button>`}</div></div>`;
   }
+  const PIN = `<svg viewBox="0 0 24 34" width="44" height="62" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.6 12 34 12 34s12-13.4 12-22.1C24 5.3 18.6 0 12 0z" fill="#ea4335"/><path d="M12 0C5.4 0 0 5.3 0 11.9c0 2.3.8 4.8 2 7.2L12 6.5V0z" fill="#4285f4"/><path d="M2 19.1C5.3 25.6 12 34 12 34V17.5L2 19.1z" fill="#34a853"/><path d="M22 19.1L12 17.5V34s6.7-8.4 10-14.9z" fill="#fbbc04" opacity=".9"/><circle cx="12" cy="11.9" r="4.6" fill="#fff"/></svg>`;
   function renderDriver(a) {
     const n = D.stops.length, done = D.stops.filter(s => s.state !== "todo").length;
     const pk = getPick(a), pi = pk == null ? -1 : D.stops.findIndex(s => s.key === pk && s.state === "todo");
