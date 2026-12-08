@@ -108,11 +108,19 @@ h4.subq{margin:16px 0 8px;font-size:13px;font-weight:800;color:var(--mut);text-t
 body.nodaymove .dayonly{display:none!important}
 @media (max-width:1100px){.choices.three{grid-template-columns:1fr}}@media (max-width:700px){.choices.two{grid-template-columns:1fr}}
 .lockline{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--sel);font-size:13px;font-weight:600}
+
+.addrbar{padding:16px 18px}.ab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.ab-head b{display:block;font-size:16px;font-weight:800}.ab-head .mut{font-size:13px}
+.gpill{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid var(--line);background:var(--track);color:var(--mut);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.gpill i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.gpill.on{background:rgba(31,138,76,.12);border-color:rgba(31,138,76,.35);color:var(--good)}.gpill.on i{background:var(--good);box-shadow:0 0 0 3px rgba(31,138,76,.2)}:root[data-theme=dark] .gpill.on{color:#6fd39b}
+.ab-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.ab-actions .act{padding:11px 18px;font-weight:800;border-radius:11px}.ab-g{display:inline-flex;flex-wrap:wrap;align-items:center;gap:12px;padding-left:12px;border-left:1px solid var(--line)}.ab-g .sec{padding:10px 14px;border-radius:11px;font-weight:700}
+.tgl{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;user-select:none}.tgl input{position:absolute;opacity:0;pointer-events:none}.tgl i{position:relative;width:34px;height:20px;border-radius:10px;background:var(--track);border:1px solid var(--line);transition:background .15s}.tgl i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}.tgl input:checked+i{background:var(--brand);border-color:var(--brand)}.tgl input:checked+i::after{left:16px}.tgl input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+.addrbar #prog{display:none;margin:14px 0 0}.ab-msg{font-size:13px;margin-top:8px}.ab-msg:empty{display:none}
+button.acc{display:block;white-space:nowrap;border-radius:8px}
 </style><script>
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261208052326";
+  const BUILD = "20261208053008";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -157,9 +165,12 @@ body.nodaymove .dayonly{display:none!important}
 <div class="card" id="loadSum" style="margin-top:12px"><span class="mut">No files loaded yet.</span></div><div class="card" id="recentUploads"><span class="mut">Saved uploads appear here after you sign in.</span></div><div class="nextbar"><span></span><button class="nx" data-s="addr">Next: Confirm Addresses ›</button></div></section>
 
 <section id="addr"><h2>Confirm Addresses</h2>
-<p class="mut">Each address is cleaned, then placed using City of Calgary parcel data, Google Maps (if a key is saved) and OpenStreetMap. <b>Check</b> and <b>Failed</b> rows need a look: click a row. If the pin is right, click <b>✓ Accept</b>. If not, type a better address, cross streets, lat, long or plus code in the Fix box, or click the map. It moves to the next one automatically.</p>
-<div class="row gline"><span id="gStatus" class="mut"></span> <button class="sec" id="gRecheck">Re-check flagged addresses with Google</button> <label><input type="checkbox" id="gAll"> all addresses</label></div>
-<div class="row"><button class="act" id="geoBtn">Find missing locations</button><span id="geoMsg" class="mut"></span></div><div id="prog"><div></div></div>
+<p class="mut lead">Every address needs a pin on the map. Rows marked <b>Check</b> or <b>Failed</b> need a look: click one, then accept the pin or fix it.</p>
+<div class="card addrbar">
+<div class="ab-head"><div><b>Locate addresses</b><span class="mut">City of Calgary parcels, Google Maps and OpenStreetMap</span></div><button class="gpill" id="gStatus" data-s="gmaps" title="Google Maps settings"></button></div>
+<div class="ab-actions"><button class="act" id="geoBtn">📍 Find missing locations</button>
+<span class="ab-g" id="gGroup"><button class="sec" id="gRecheck">Re-check with Google</button><label class="tgl" title="Also re-check addresses that already look good"><input type="checkbox" id="gAll"><i></i><span>Include all addresses</span></label></span></div>
+<div id="prog"><div></div></div><div id="geoMsg" class="mut ab-msg"></div></div>
 <div class="card" id="fixCard" style="margin:10px 0;display:none"><b>Fix: <span id="fixWho"></span></b><br><span class="mut">Type a better address, cross streets (e.g. <i>17 Ave &amp; 37 St SW</i>), latitude, longitude (e.g. <i>51.0447, -114.0719</i>), or a Google plus code (e.g. <i>2WVH+V6</i>). You can also paste a Google Maps link, or just click the map.</span>
 <div class="row" style="margin-top:6px"><input id="fixIn" placeholder="Address, cross streets, lat, long, or plus code" style="width:360px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px"> <button class="act" id="fixGo">Find &amp; set</button></div><div class="row" style="margin-top:8px"><button class="act" id="fixOk" style="background:#2563eb">✓ Accept pin as is</button> <button class="sec" id="fixNext">Skip ›</button> <span id="fixMsg" class="mut"></span></div><div class="tag" id="fixNow" style="margin-top:6px"></div></div>
 <div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div><div class="nextbar"><button class="bk" data-s="load">‹ Back</button><button class="nx" data-s="build">Next: Route Generator ›</button></div></section>
@@ -1484,7 +1495,7 @@ function drawAddr() {
 $("#geoBtn").onclick = async () => {
   const todo = addrRows().filter(r => !GEO[r.raw] || GEO[r.raw].lat == null); let i = 0;
   $("#geoBtn").disabled = true;
-  for (const r of todo) { $("#geoMsg").textContent = `Looking up ${++i} of ${todo.length}: ${r.raw}`; $("#prog div").style.width = (100 * i / todo.length) + "%";
+  for (const r of todo) { $("#geoMsg").textContent = `Looking up ${++i} of ${todo.length}: ${r.raw}`; $("#prog").style.display = "block", $("#prog div").style.width = (100 * i / todo.length) + "%";
     GEO[r.raw] = await locate(r.clean); saveGeo(); }
   $("#geoMsg").textContent = todo.length ? "Done." : "All addresses already have a location."; $("#geoBtn").disabled = false; renderAddr(); drawAddr();
 };
@@ -1492,7 +1503,7 @@ $("#geoBtn").onclick = async () => {
 let gGeocoder = null;
 const gKey = () => localStorage.getItem("ssGKey") || "";
 $("#gKey").value = gKey() ? "••••••••" : "";
-function gStat() { $("#gStatus").innerHTML = gKey() ? "<b style='color:var(--good)'>✓ Google Maps is on.</b>" : "Google Maps is off. Add a key under ⚙ Settings › Google Maps key for more accurate pins."; }
+function gStat() { const on = !!gKey(); const p = $("#gStatus"); p.classList.toggle("on", on); p.innerHTML = on ? "<i></i>Google Maps on" : "<i></i>Google Maps off · Set up"; $("#gGroup").style.display = on ? "" : "none"; }
 $("#gSave").onclick = () => { const v = $("#gKey").value.trim(); if (v && !v.startsWith("•")) { localStorage.setItem("ssGKey", v); gGeocoder = null; } $("#gKey").value = gKey() ? "••••••••" : ""; $("#gMsg").textContent = gKey() ? "Key saved on this computer." : "No key saved."; gStat(); };
 $("#gClear").onclick = () => { localStorage.removeItem("ssGKey"); gGeocoder = null; $("#gKey").value = ""; $("#gMsg").textContent = "Key removed from this computer."; gStat(); };
 gStat();
@@ -1584,7 +1595,7 @@ $("#gRecheck").onclick = async () => {
   const todo = addrRows().filter(r => { const g = GEO[r.raw]; return all ? !(g && g.conf === "Manual") : !g || g.conf === "Check" || g.conf === "Failed" || g.conf === "Approx"; });
   $("#gRecheck").disabled = true; let i = 0, better = 0;
   try {
-    for (const r of todo) { $("#geoMsg").textContent = `Google ${++i} of ${todo.length}: ${r.raw}`; $("#prog div").style.width = (100 * i / todo.length) + "%";
+    for (const r of todo) { $("#geoMsg").textContent = `Google ${++i} of ${todo.length}: ${r.raw}`; $("#prog").style.display = "block", $("#prog div").style.width = (100 * i / todo.length) + "%";
       const g = await googleLocate(r.clean); const old = GEO[r.raw];
       if (g && (!old || old.lat == null || rank[g.conf] > rank[old.conf] || (all && rank[g.conf] >= rank[old.conf]))) { if (old && old.lat != null) g.prev = [old.lat, old.lon, old.conf]; GEO[r.raw] = g; better++; saveGeo(); }
       await new Promise(z => setTimeout(z, 60)); }
