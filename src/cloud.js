@@ -129,6 +129,7 @@
     if (e.target.dataset && e.target.dataset.act) planAction(e.target.dataset.act, +e.target.dataset.id);
     if (e.target.closest && e.target.closest('[data-s="plans"]')) loadPlans();
     if (e.target.closest && e.target.closest('[data-s="users"]')) loadUsers();
+    if (e.target.closest && e.target.closest('[data-s="dispatch"]')) { DP.fitted = ""; setTimeout(dpRun, 60); }
     if (e.target.closest && e.target.closest('[data-s="assign"]')) loadAssign().catch(er => { $("#asMsg").textContent = er.message; });
   });
   async function savePlan() {
@@ -302,6 +303,78 @@
     } catch (e) { $("#asMsg").textContent = "Couldn't save: " + e.message; }
     btn.disabled = false;
   };
+
+
+  // ---------- dispatch board (staff): how today's runs are progressing ----------
+  const DP_COL = ["#0068b3", "#ce343c", "#1a9850", "#7b3294", "#e08214", "#008b8b", "#b8860b", "#c51b7d", "#4d4d4d", "#2166ac"];
+  let DP = { timer: null, open: {}, fitted: "" };
+  const mins = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+  async function loadDispatch() {
+    if (!$("#dpDate").value) $("#dpDate").value = todayYMD();
+    const date = $("#dpDate").value, wd = dowOf(date) || 7, isToday = date === todayYMD();
+    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).maybeSingle()).data;
+    if (!plan) { $("#dpSum").innerHTML = ""; $("#dpCards").innerHTML = `<div class="card">No active plan yet.</div>`; return; }
+    const runs = must(await sb.from("runs").select("id,code,day,drive_sec").eq("plan_id", plan.id).eq("day", wd).order("code"));
+    const ids = runs.map(r => r.id);
+    const asg = ids.length ? must(await sb.from("run_assignments").select("id,run_id,driver_id,started_at,finished_at").eq("service_date", date).in("run_id", ids)) : [];
+    const people = must(await sb.from("profiles").select("id,full_name"));
+    const nameOf = id => (people.find(p => p.id === id) || {}).full_name || "";
+    const stops = ids.length ? must(await sb.from("run_stops").select("run_id,seq,call_id,calls(name,raw_address,sites(lat,lon))").in("run_id", ids).order("seq")) : [];
+    const ev = asg.length ? must(await sb.from("stop_events").select("assignment_id,call_id,status,created_at").in("assignment_id", asg.map(a => a.id)).order("created_at")) : [];
+    const now = Date.now(), L = window.L, layer = APP.dpLayer; layer.clearLayers(); const pts = [];
+    let tot = 0, tDone = 0, tSkip = 0, onRoad = 0, fin = 0;
+    const cards = runs.map((r, ri) => {
+      const col = DP_COL[ri % DP_COL.length], a = asg.find(x => x.run_id === r.id);
+      // one stop per call; calls at the same site share a stop
+      const st = []; const bySite = {};
+      stops.filter(x => x.run_id === r.id).forEach(x => { const c = x.calls || {}, si = c.sites || {}, k = (si.lat != null ? si.lat + "," + si.lon : "c" + x.call_id);
+        if (!bySite[k]) { bySite[k] = { seq: x.seq, name: c.name, addr: c.raw_address, lat: si.lat, lon: si.lon, calls: [] }; st.push(bySite[k]); } bySite[k].calls.push(x.call_id); });
+      const last = {}, at = {}; let lastT = 0;
+      if (a) ev.filter(e => e.assignment_id === a.id).forEach(e => { last[e.call_id] = e.status; at[e.call_id] = e.created_at; lastT = Math.max(lastT, +new Date(e.created_at)); });
+      st.forEach(x => { const ss = x.calls.map(c => last[c]); x.status = ss.every(v => v === "serviced" || v === "skipped") ? (ss.includes("serviced") ? "serviced" : "skipped") : "pending";
+        x.at = x.status !== "pending" ? Math.max(...x.calls.map(c => +new Date(at[c] || 0))) : 0; });
+      const n = st.length, done = st.filter(x => x.status === "serviced").length, skip = st.filter(x => x.status === "skipped").length, left = n - done - skip;
+      tot += n; tDone += done; tSkip += skip;
+      const t0 = a && a.started_at ? +new Date(a.started_at) : 0;
+      let badge, info = [];
+      if (!a) badge = `<span class="dpst none">No driver</span>`;
+      else if (a.finished_at) { fin++; badge = `<span class="dpst fin">Finished ${hm(a.finished_at)}</span>`; if (t0) info.push("Day " + mins(+new Date(a.finished_at) - t0)); }
+      else if (t0 || lastT) { onRoad++;
+        const quiet = lastT ? now - lastT : now - t0;
+        badge = isToday && quiet > 45 * 60000 ? `<span class="dpst warn">No update ${mins(quiet)}</span>` : `<span class="dpst road">On the road</span>`;
+        if (t0) info.push("Started " + hm(a.started_at));
+        if (lastT) info.push("Last stop " + hm(lastT));
+        const did = done + skip, el = now - t0;
+        if (t0 && did >= 3 && left > 0 && isToday) { const per = el / did; info.push("Pace " + Math.round(did / (el / 3600000) * 10) / 10 + " stops/h"); info.push("Done about " + new Date(now + per * left).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })); }
+        const plannedMs = r.drive_sec ? r.drive_sec * 1000 + st.reduce((k, x) => k + x.calls.length, 0) * 8 * 60000 : 0;
+        if (t0 && plannedMs && isToday && left > 0) { const exp = Math.min(n, Math.round(n * el / plannedMs)), diff = did - exp; info.push(diff >= 2 ? `<b style="color:var(--good)">${diff} ahead of plan</b>` : diff <= -3 ? `<b style="color:var(--red)">${-diff} behind plan</b>` : "On plan"); }
+      } else badge = `<span class="dpst idle">Not started</span>`;
+      // map
+      let lastStop = null;
+      st.forEach(x => { if (x.lat == null) return; pts.push([x.lat, x.lon]);
+        const c = x.status === "serviced" ? "#1a9850" : x.status === "skipped" ? "#ce343c" : "#fff";
+        L.circleMarker([x.lat, x.lon], { radius: 6, color: col, weight: 2.5, fillColor: c, fillOpacity: 1 }).bindTooltip(`<b>${esc(r.code)} #${x.seq}</b> ${esc(x.name)}<br>${esc(x.addr)}<br>${x.status === "pending" ? "Not done yet" : x.status + " " + hm(x.at)}`).addTo(layer);
+        if (x.status !== "pending" && (!lastStop || x.at > lastStop.at)) lastStop = x; });
+      const line = st.filter(x => x.lat != null).map(x => [x.lat, x.lon]); if (line.length > 1) L.polyline(line, { color: col, weight: 2, opacity: .45, dashArray: "4 6" }).addTo(layer);
+      if (lastStop && a && !a.finished_at) L.marker([lastStop.lat, lastStop.lon], { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="dptruck" style="background:${col}">🚚 ${esc(r.code)}</div>`, iconSize: [70, 22], iconAnchor: [35, 30] }) }).bindTooltip(`${esc(r.code)} · ${esc(nameOf(a.driver_id))}<br>Last stop ${hm(lastStop.at)}`).addTo(layer);
+      const pct = v => n ? (v / n * 100).toFixed(1) : 0;
+      const list = DP.open[r.id] ? `<div class="dpstops">${st.map(x => `<div><span class="mut">${x.seq}</span><span>${esc(x.name)}<br><span class="mut">${esc(x.addr)}</span></span><span class="s-${x.status}">${x.status === "pending" ? "" : (x.status === "serviced" ? "✓ " : "✕ ") + hm(x.at)}</span></div>`).join("")}</div>` : "";
+      return `<div class="dprun" data-dprun="${r.id}" style="--c:${col}"><div class="top"><div><span class="code">${esc(r.code)}</span> <span class="who">${a ? esc(nameOf(a.driver_id)) : ""}</span></div>${badge}</div>
+        <div class="bar"><i style="width:${pct(done)}%"></i><u style="width:${pct(skip)}%"></u></div>
+        <div class="meta"><span><b>${done}</b> of ${n} done</span>${skip ? `<span style="color:var(--red)">${skip} skipped</span>` : ""}<span>${left} to go</span>${info.map(x => `<span class="mut">${x}</span>`).join("")}</div>${list}</div>`;
+    });
+    $("#dpSum").innerHTML = runs.length ? `<div class="dpsum"><div><b>${runs.length}</b><span>runs ${DNAME[dowOf(date)]}</span></div><div><b>${onRoad}</b><span>on the road</span></div><div><b>${fin}</b><span>finished</span></div><div><b>${tot ? Math.round((tDone + tSkip) / tot * 100) : 0}%</b><span>${tDone + tSkip} of ${tot} stops</span></div></div>` : "";
+    $("#dpCards").innerHTML = cards.join("") || `<div class="card">The active plan (${esc(plan.name)}) has no runs on ${DNAME[dowOf(date)]}.</div>`;
+    $("#dpCards").querySelectorAll("[data-dprun]").forEach(el => el.onclick = () => { DP.open[el.dataset.dprun] = !DP.open[el.dataset.dprun]; loadDispatch(); });
+    $("#dpUpd").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    if (pts.length && DP.fitted !== date) { APP.map.fitBounds(pts, { padding: [30, 30] }); DP.fitted = date; }
+  }
+  const dpOn = () => document.body.dataset.step === "dispatch" && !document.body.classList.contains("home") && !document.hidden;
+  const dpRun = () => loadDispatch().catch(e => { $("#dpUpd").textContent = "Couldn't refresh: " + e.message; });
+  $("#dpDate").onchange = () => { DP.fitted = ""; dpRun(); };
+  $("#dpRefresh").onclick = dpRun;
+  setInterval(() => { if (dpOn()) dpRun(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (dpOn()) dpRun(); });
 
   // ---------- driver screen: only the driver's own assigned runs (enforced by row-level security) ----------
   let D = { prof: null, list: [], cur: null, stops: [], last: {}, map: null, showMap: true };

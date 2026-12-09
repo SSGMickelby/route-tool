@@ -18,7 +18,7 @@ header .divs{display:flex;gap:4px;background:rgba(255,255,255,.14);padding:4px;b
 header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}header h1 small{display:block;font-size:11px;font-weight:600;opacity:.8;letter-spacing:1.5px;text-transform:uppercase}header .steps{display:flex;gap:4px;flex-wrap:wrap;background:rgba(0,0,0,.18);padding:4px;border-radius:12px}
 header button{background:transparent;color:#fff;border:0;border-radius:9px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}header button:hover{background:rgba(255,255,255,.14)}
 header button.on{background:#fff;color:var(--brand2);box-shadow:0 1px 4px rgba(0,0,0,.2)}
-#drv{display:none;max-width:720px;margin:0 auto;padding:14px 14px 80px}body.driver main,body.driver .stepbar,body.driver #driversTab,body.driver #gmapsTab{display:none!important}body.driver #homeBtn{pointer-events:none}body.driver #drv{display:block}
+#drv{display:none;max-width:720px;margin:0 auto;padding:14px 14px 80px}body.driver main,body.driver .stepbar,body.driver #driversTab,body.driver #gmapsTab,body.driver #dispatchTab,body.driver .dpHome{display:none!important}body.driver #homeBtn{pointer-events:none}body.driver #drv{display:block}
 #drv .dchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}#drv .dchips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 12px;font:inherit;font-size:14px}#drv .dchips button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #drv h2{margin:4px 0 2px}#drv .bar{height:10px;background:var(--track);border-radius:6px;overflow:hidden;margin:8px 0}#drv .bar i{display:block;height:100%;background:var(--good)}
 .dstop{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;box-shadow:var(--shadow)}.dstop.next{border:2px solid var(--accent)}.dstop.done{opacity:.55}.dstop.skipped{opacity:.7;border-left:6px solid var(--approx)}
@@ -127,11 +127,18 @@ button.acc{display:block;white-space:nowrap;border-radius:8px}
 .why{font-size:12px;color:var(--mut);margin-top:4px;max-width:260px}.revapply{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.revapply .act{padding:11px 18px;font-weight:800;border-radius:11px}
 body:not([data-div=toilet]) label:has(#planActive),body:not([data-div=toilet]) [data-act=activate]{display:none!important}
 body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=review]:not(.home) #map{display:none}body[data-step=review] #left{max-width:1300px;width:100%;margin:0 auto}
+.dpHome{max-width:820px;margin:0 auto 18px}.dpbtn{width:100%;display:grid;grid-template-columns:18px auto 1fr 24px;align-items:center;gap:12px;padding:14px 20px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(90deg,#063f6e,var(--brand));color:#fff;font:inherit;cursor:pointer;text-align:left;box-shadow:var(--shadow)}.dpbtn b{font-size:19px}.dpbtn small{opacity:.85}.dpbtn .arr{font-size:30px;line-height:1}.dpbtn .dot{width:12px;height:12px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.7);animation:dpPulse 1.6s infinite}@keyframes dpPulse{70%{box-shadow:0 0 0 10px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+.dpbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dpsum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.dpsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.dpsum b{display:block;font-size:22px}.dpsum span{font-size:12px;color:var(--mut)}
+.dprun{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c,#888);border-radius:12px;padding:12px 14px;margin:10px 0;cursor:pointer}.dprun:hover{border-color:var(--brand)}.dprun .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.dprun .code{font-weight:800;font-size:18px}.dprun .who{color:var(--mut);font-size:13px}.dprun .bar{height:10px;background:var(--track);border-radius:6px;overflow:hidden;margin:8px 0;display:flex}.dprun .bar i{background:var(--good)}.dprun .bar u{background:var(--red)}.dprun .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.dpst{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:3px 8px;border-radius:12px;white-space:nowrap}.dpst.idle{background:var(--track);color:var(--mut)}.dpst.road{background:#e1effb;color:var(--brand)}.dpst.fin{background:#e3f4ea;color:var(--good)}.dpst.warn{background:#fff3cd;color:#8a6100}.dpst.none{background:#fde8e8;color:var(--red)}
+.dpstops{margin-top:10px;font-size:13px;max-height:340px;overflow:auto;border-top:1px solid var(--line)}.dpstops div{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.dpstops .s-serviced{color:var(--good)}.dpstops .s-skipped{color:var(--red)}
+.dptruck{background:var(--brand);color:#fff;font-weight:800;font-size:11px;border:2px solid #fff;border-radius:8px;padding:2px 5px;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap;text-align:center}
+@media (max-width:640px){.dpsum{grid-template-columns:repeat(2,1fr)}}
 </style><script>
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261209151630";
+  const BUILD = "20261209152450";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -165,12 +172,14 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 <div id="gearMenu" class="gearmenu" hidden><div class="gm-h">Signed in as<div id="who"></div></div>
 <button id="homeMenu" class="gm-i">🏠&nbsp; Home: all routing</button>
 <button data-s="users" id="usersTab" class="gm-i" style="display:none">👥&nbsp; Users &amp; access <small>admin</small></button>
+<button data-s="dispatch" id="dispatchTab" class="gm-i">📡&nbsp; Dispatch board <small>live</small></button>
 <button data-s="assign" id="driversTab" class="gm-i">🚚&nbsp; Drivers <small>assign runs</small></button>
 <button data-s="gmaps" id="gmapsTab" class="gm-i">🗺️&nbsp; Google Maps key</button>
 <button id="themeBtn" class="gm-i">☾ Dark mode</button>
 <button id="signOut" class="gm-i gm-out" style="display:none">Sign out</button></div></div></header>
 <nav class="stepbar" id="stepbar"></nav>
 <div id="home"><div class="hero"><svg class="sslogo" viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Super Save Group"><path d="m0 0h112v112h-112z" fill="#2267ad"></path><g fill="#fff"><path d="m15.8 21c0 .8.1 3.1 3.4 3.1.5 0 3 0 3-2.3 0-1-.4-1.6-1.7-2l-5-1.3c-1.4-.4-5-1.3-5-5.5 0-3.3 2.5-6.3 8.5-6.3 7.9 0 8.2 4.3 8.3 6.4h-5.7c0-.6 0-2.8-2.7-2.8-1.6 0-2.7.9-2.7 2.1 0 1.5 1.2 1.8 2 2.1l3.8 1c2.7.7 5.9 1.5 5.9 5.8 0 4.5-3.9 6.5-8.9 6.5-2.1 0-5.5-.3-7.3-2.4-1.5-1.6-1.5-3.6-1.5-4.5h5.6z"></path><path d="m35.5 13.4v8.2c0 .8 0 2.7 2.1 2.7 2.2 0 2.2-2 2.2-2.8v-8.1h5.3v11.6c.1 1.2.1 1.3.1 2.4h-5.2l-.1-2.2c-1.4 2.3-3.2 2.4-4.4 2.4-4.9 0-5.2-3.7-5.2-6.4v-7.9h5.2z"></path><path d="m53.2 13.4.1 2c.5-.7 1.7-2.3 4.6-2.3 2.3 0 6 1.3 6 7.1 0 5.5-3.1 7.6-6.3 7.6-2.5 0-3.6-1.3-4.2-2v7h-5.3v-17.1c-.1-1.5-.1-1.7-.1-2.3zm2.6 11.2c2.2 0 2.7-2.4 2.7-4.5 0-1.3-.3-4-2.5-4-2.7 0-2.7 3.5-2.7 4.3 0 1.1.1 4.2 2.5 4.2z"></path><path d="m70.3 21.5c0 .8 0 3.4 2.7 3.4 1.4 0 2.3-.7 2.4-2h4.9c-.4 3.5-3.7 4.9-7.3 4.9-4.9 0-7.5-2.5-7.5-7.1 0-4.7 2.3-7.7 7.5-7.7 3.9 0 5.7 1.6 6.7 3.6.6 1.2.8 2.5.8 5h-10.2zm5.1-2.8c-.1-.8-.2-2.9-2.5-2.9s-2.5 2.3-2.5 2.9z"></path><path d="m82.7 16.4-.1-3h5.1l.1 2.9c1.2-3.1 3.7-3 5-3v4.5c-.6-.1-.8-.1-1.1-.1-3.2 0-3.7 2.3-3.7 3.8v6h-5.2v-11.1z"></path><path d="m15.8 46.7c0 .8.1 3.1 3.4 3.1.5 0 3 0 3-2.3 0-1-.4-1.6-1.7-2l-5-1.3c-1.4-.4-5-1.3-5-5.5 0-3.3 2.5-6.3 8.5-6.3 7.9 0 8.2 4.3 8.3 6.4h-5.7c0-.6 0-2.8-2.7-2.8-1.6 0-2.7.9-2.7 2.1 0 1.5 1.2 1.8 2 2.1l3.8 1c2.7.7 5.9 1.5 5.9 5.8 0 4.5-3.9 6.5-8.9 6.5-2.1 0-5.5-.3-7.3-2.4-1.5-1.6-1.5-3.6-1.5-4.5h5.6z"></path><path d="m39.1 53.1c-.1-.5-.1-1.1-.1-2-.6 1-1.7 2.3-4.6 2.3-3.4 0-5-1.9-5-4.4 0-3.8 3.6-5.2 9.6-5 0-1.5-.2-2.9-1.8-2.9-1 0-1.9.5-1.9 2.1h-5c0-.6 0-1.8 1.1-2.9s3.3-1.8 5.8-1.8c1.3 0 3.9.2 5.4 1.6.9.9 1.2 2.2 1.2 3.7v6.5c0 1 0 1.3.3 2.7h-5zm-4.5-4.5c0 1 .7 1.9 1.9 1.9.6 0 1.5-.2 2.1-1.3.4-.9.4-2 .4-2.6-2.3-.1-4.4-.1-4.4 2z"></path><path d="m44.6 39.1h5.6l2.8 9.8 3-9.8h5l-5.3 14h-5.7z"></path><path d="m66.1 47.2c0 .8 0 3.4 2.7 3.4 1.4 0 2.3-.7 2.4-2h4.9c-.4 3.5-3.7 4.9-7.3 4.9-4.9 0-7.5-2.5-7.5-7.1 0-4.7 2.3-7.7 7.5-7.7 3.9 0 5.7 1.6 6.7 3.6.6 1.2.8 2.5.8 5h-10.2zm5.1-2.9c-.1-.8-.2-2.9-2.5-2.9s-2.5 2.3-2.5 2.9z"></path><path d="m24.1 82.9c-.3-2-1.9-2.6-3.4-2.6-3.7 0-5 3.2-5 6.5 0 4.5 2.5 6.5 5.8 6.5 1 0 2-.1 3-.3v-3.8h-4.1v-3.7h9.2v10.4c-2.8.7-5.7 1.1-8.6 1.1-2.1 0-5-.3-7.3-2-2.5-1.9-3.6-4.9-3.6-8 0-2.3.7-5.6 2.9-7.7 2.3-2.2 5.7-2.6 8-2.6 3 0 5.5.6 7.1 2.3 1.4 1.5 1.4 3.1 1.5 4h-5.5z"></path><path d="m32.5 85.9-.1-2.9h4.9l.1 2.8c1.2-3 3.6-2.9 4.8-2.9v4.3c-.6-.1-.7-.1-1.1-.1-3.1 0-3.5 2.2-3.5 3.6v5.7h-5v-10.5z"></path><path d="m51.5 82.6c4.4 0 7.8 2.2 7.8 7 0 2-.6 4-2 5.4-1.1 1.1-2.8 1.9-5.6 1.9-3 0-4.9-.7-6.2-2-1.6-1.5-1.9-3.5-1.9-5.1 0-4.2 2.5-7.2 7.9-7.2zm-2 10.4c.6 1 1.5 1.1 2 1.1 2.2 0 2.6-2.4 2.6-4.3 0-2.3-.6-4.3-2.6-4.3-2.2 0-2.7 2.3-2.7 4.3 0 .9.1 2.2.7 3.2z"></path><path d="m66.6 83.1v7.9c0 .8 0 2.6 2 2.6 2.1 0 2.1-1.9 2.1-2.7v-7.8h5.1v11.2c0 1.2 0 1.3.1 2.3h-5l-.1-2.1c-1.4 2.2-3.1 2.3-4.2 2.3-4.7 0-5-3.5-5-6.1v-7.6z"></path><path d="m83.5 83.1.1 1.9c.5-.7 1.6-2.3 4.4-2.3 2.3 0 5.8 1.3 5.8 6.8 0 5.2-3 7.3-6 7.3-2.4 0-3.5-1.2-4.1-1.9v6.7h-5.1v-16.3c-.1-1.5-.1-1.6-.1-2.2zm2.6 10.7c2.1 0 2.6-2.3 2.6-4.3 0-1.3-.3-3.9-2.4-3.9-2.6 0-2.6 3.4-2.6 4.1 0 1.1.1 4.1 2.4 4.1z"></path></g><path d="m3.7 60.3h83.8l24.5-30.2v10.4l-17.8 22v.2h-.1-90.4z" fill="#cf4044"></path><path d="m94.1 62.7 17.9-22.2v11.2l-11 13.6v.1h-97.3v-2.7z" fill="#fff"></path></svg><div><h2>Route Builder</h2><p>Pick what you're routing today.</p></div></div>
+<div class="dpHome"><button data-s="dispatch" class="dpbtn"><span class="dot"></span><b>Live dispatch board</b><small>See how today's trucks are progressing</small><span class="arr">›</span></button></div>
 <div class="tiles">
 <button class="tile" data-div="frontend"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><path d="M6 8h18l-2 11H8z"/><rect x="5" y="6" width="20" height="3" rx="1.5"/><path d="M24 14l10 0 0 3-8 0z"/><rect x="30" y="14" width="4" height="12"/><path d="M5 30h15v18H5z" opacity=".95"/><rect x="22" y="24" width="38" height="24" rx="2"/><rect x="2" y="44" width="60" height="5" rx="2"/></g><path d="M8 33h9v7H8z" fill="#0068b3"/><path d="M24 36h34" stroke="#ce343c" stroke-width="3"/><g fill="#fff" stroke="#0068b3" stroke-width="3"><circle cx="14" cy="51" r="6"/><circle cx="44" cy="51" r="6"/><circle cx="54" cy="51" r="6"/></g></svg></span><span class="tt"><b>Front End Routing</b><small>Commercial bins · front-load trucks</small></span><span class="chip soon">Coming soon</span><span class="arr">›</span></button>
 <button class="tile" data-div="rearload"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><path d="M4 22l8-6h30v32H4z"/><path d="M42 26h10l8 10v12H42z"/><rect x="2" y="44" width="60" height="5" rx="2"/></g><path d="M47 29h4l5 7h-9z" fill="#0068b3"/><path d="M6 40l6-9h8l-4 9z" fill="#0068b3"/><path d="M14 34h26" stroke="#ce343c" stroke-width="3"/><g fill="#fff" stroke="#0068b3" stroke-width="3"><circle cx="14" cy="51" r="6"/><circle cx="26" cy="51" r="6"/><circle cx="52" cy="51" r="6"/></g></svg></span><span class="tt"><b>Rear Load Routing</b><small>Carts and bags · rear-load trucks</small></span><span class="chip soon">Coming soon</span><span class="arr">›</span></button>
@@ -269,6 +278,10 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 <div id="routes"></div></section>
 <section id="plans"><h2>Create &amp; Save</h2><p class="mut lead">Name the proposed routes and save them as a plan. Every saved plan keeps each call's original route and seq #. The active plan is the one drivers get.</p><div class="card" id="savePlanCard"><div class="row"><input id="planName" placeholder="Plan name, e.g. Jan 2027 rebuild" style="font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;width:280px"> <label><input type="checkbox" id="planActive"> make this the active plan</label> <button class="act" id="savePlan">Save plan</button> <span id="planMsg" class="mut"></span></div></div><h3 class="subh">Saved plans</h3><div class="card" style="padding:0"><table id="plansTbl"></table></div></section>
 <section id="divSoon"><h2 id="divSoonT">Coming soon</h2><div class="card"><p class="lead" id="divSoonP"></p><p class="mut">Tap the Super Save logo at the top left to go back to the home screen.</p></div></section>
+<section id="dispatch"><h2>Dispatch board</h2>
+<div class="card dpbar"><label class="f" style="margin:0">Day <input type="date" id="dpDate"></label><button class="sec" id="dpRefresh">Refresh</button><span id="dpUpd" class="mut" style="font-size:13px"></span></div>
+<div id="dpSum"></div><div id="dpCards"></div>
+<p class="mut" style="font-size:13px">Progress comes from drivers tapping <b>Done</b> or <b>Skip</b> in My runs. The truck marker is the last stop the driver marked, not live GPS. The board refreshes every 30 seconds.</p></section>
 <section id="assign"><h2>Assign drivers</h2><p class="mut">Pick a day, then pick a driver for each run of the active plan. Drivers only see the runs you give them here, from yesterday up to 14 days ahead.</p>
 <div class="card"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><label class="f">Day <input type="date" id="asDate"></label>
 <label class="chk" style="margin:0"><input type="checkbox" id="asRepeat"><span>Also give the same drivers this weekday for the next 3 weeks</span></label>
@@ -1187,6 +1200,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
     if (e.target.dataset && e.target.dataset.act) planAction(e.target.dataset.act, +e.target.dataset.id);
     if (e.target.closest && e.target.closest('[data-s="plans"]')) loadPlans();
     if (e.target.closest && e.target.closest('[data-s="users"]')) loadUsers();
+    if (e.target.closest && e.target.closest('[data-s="dispatch"]')) { DP.fitted = ""; setTimeout(dpRun, 60); }
     if (e.target.closest && e.target.closest('[data-s="assign"]')) loadAssign().catch(er => { $("#asMsg").textContent = er.message; });
   });
   async function savePlan() {
@@ -1361,6 +1375,78 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
     btn.disabled = false;
   };
 
+
+  // ---------- dispatch board (staff): how today's runs are progressing ----------
+  const DP_COL = ["#0068b3", "#ce343c", "#1a9850", "#7b3294", "#e08214", "#008b8b", "#b8860b", "#c51b7d", "#4d4d4d", "#2166ac"];
+  let DP = { timer: null, open: {}, fitted: "" };
+  const mins = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+  async function loadDispatch() {
+    if (!$("#dpDate").value) $("#dpDate").value = todayYMD();
+    const date = $("#dpDate").value, wd = dowOf(date) || 7, isToday = date === todayYMD();
+    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).maybeSingle()).data;
+    if (!plan) { $("#dpSum").innerHTML = ""; $("#dpCards").innerHTML = `<div class="card">No active plan yet.</div>`; return; }
+    const runs = must(await sb.from("runs").select("id,code,day,drive_sec").eq("plan_id", plan.id).eq("day", wd).order("code"));
+    const ids = runs.map(r => r.id);
+    const asg = ids.length ? must(await sb.from("run_assignments").select("id,run_id,driver_id,started_at,finished_at").eq("service_date", date).in("run_id", ids)) : [];
+    const people = must(await sb.from("profiles").select("id,full_name"));
+    const nameOf = id => (people.find(p => p.id === id) || {}).full_name || "";
+    const stops = ids.length ? must(await sb.from("run_stops").select("run_id,seq,call_id,calls(name,raw_address,sites(lat,lon))").in("run_id", ids).order("seq")) : [];
+    const ev = asg.length ? must(await sb.from("stop_events").select("assignment_id,call_id,status,created_at").in("assignment_id", asg.map(a => a.id)).order("created_at")) : [];
+    const now = Date.now(), L = window.L, layer = APP.dpLayer; layer.clearLayers(); const pts = [];
+    let tot = 0, tDone = 0, tSkip = 0, onRoad = 0, fin = 0;
+    const cards = runs.map((r, ri) => {
+      const col = DP_COL[ri % DP_COL.length], a = asg.find(x => x.run_id === r.id);
+      // one stop per call; calls at the same site share a stop
+      const st = []; const bySite = {};
+      stops.filter(x => x.run_id === r.id).forEach(x => { const c = x.calls || {}, si = c.sites || {}, k = (si.lat != null ? si.lat + "," + si.lon : "c" + x.call_id);
+        if (!bySite[k]) { bySite[k] = { seq: x.seq, name: c.name, addr: c.raw_address, lat: si.lat, lon: si.lon, calls: [] }; st.push(bySite[k]); } bySite[k].calls.push(x.call_id); });
+      const last = {}, at = {}; let lastT = 0;
+      if (a) ev.filter(e => e.assignment_id === a.id).forEach(e => { last[e.call_id] = e.status; at[e.call_id] = e.created_at; lastT = Math.max(lastT, +new Date(e.created_at)); });
+      st.forEach(x => { const ss = x.calls.map(c => last[c]); x.status = ss.every(v => v === "serviced" || v === "skipped") ? (ss.includes("serviced") ? "serviced" : "skipped") : "pending";
+        x.at = x.status !== "pending" ? Math.max(...x.calls.map(c => +new Date(at[c] || 0))) : 0; });
+      const n = st.length, done = st.filter(x => x.status === "serviced").length, skip = st.filter(x => x.status === "skipped").length, left = n - done - skip;
+      tot += n; tDone += done; tSkip += skip;
+      const t0 = a && a.started_at ? +new Date(a.started_at) : 0;
+      let badge, info = [];
+      if (!a) badge = `<span class="dpst none">No driver</span>`;
+      else if (a.finished_at) { fin++; badge = `<span class="dpst fin">Finished ${hm(a.finished_at)}</span>`; if (t0) info.push("Day " + mins(+new Date(a.finished_at) - t0)); }
+      else if (t0 || lastT) { onRoad++;
+        const quiet = lastT ? now - lastT : now - t0;
+        badge = isToday && quiet > 45 * 60000 ? `<span class="dpst warn">No update ${mins(quiet)}</span>` : `<span class="dpst road">On the road</span>`;
+        if (t0) info.push("Started " + hm(a.started_at));
+        if (lastT) info.push("Last stop " + hm(lastT));
+        const did = done + skip, el = now - t0;
+        if (t0 && did >= 3 && left > 0 && isToday) { const per = el / did; info.push("Pace " + Math.round(did / (el / 3600000) * 10) / 10 + " stops/h"); info.push("Done about " + new Date(now + per * left).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })); }
+        const plannedMs = r.drive_sec ? r.drive_sec * 1000 + st.reduce((k, x) => k + x.calls.length, 0) * 8 * 60000 : 0;
+        if (t0 && plannedMs && isToday && left > 0) { const exp = Math.min(n, Math.round(n * el / plannedMs)), diff = did - exp; info.push(diff >= 2 ? `<b style="color:var(--good)">${diff} ahead of plan</b>` : diff <= -3 ? `<b style="color:var(--red)">${-diff} behind plan</b>` : "On plan"); }
+      } else badge = `<span class="dpst idle">Not started</span>`;
+      // map
+      let lastStop = null;
+      st.forEach(x => { if (x.lat == null) return; pts.push([x.lat, x.lon]);
+        const c = x.status === "serviced" ? "#1a9850" : x.status === "skipped" ? "#ce343c" : "#fff";
+        L.circleMarker([x.lat, x.lon], { radius: 6, color: col, weight: 2.5, fillColor: c, fillOpacity: 1 }).bindTooltip(`<b>${esc(r.code)} #${x.seq}</b> ${esc(x.name)}<br>${esc(x.addr)}<br>${x.status === "pending" ? "Not done yet" : x.status + " " + hm(x.at)}`).addTo(layer);
+        if (x.status !== "pending" && (!lastStop || x.at > lastStop.at)) lastStop = x; });
+      const line = st.filter(x => x.lat != null).map(x => [x.lat, x.lon]); if (line.length > 1) L.polyline(line, { color: col, weight: 2, opacity: .45, dashArray: "4 6" }).addTo(layer);
+      if (lastStop && a && !a.finished_at) L.marker([lastStop.lat, lastStop.lon], { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="dptruck" style="background:${col}">🚚 ${esc(r.code)}</div>`, iconSize: [70, 22], iconAnchor: [35, 30] }) }).bindTooltip(`${esc(r.code)} · ${esc(nameOf(a.driver_id))}<br>Last stop ${hm(lastStop.at)}`).addTo(layer);
+      const pct = v => n ? (v / n * 100).toFixed(1) : 0;
+      const list = DP.open[r.id] ? `<div class="dpstops">${st.map(x => `<div><span class="mut">${x.seq}</span><span>${esc(x.name)}<br><span class="mut">${esc(x.addr)}</span></span><span class="s-${x.status}">${x.status === "pending" ? "" : (x.status === "serviced" ? "✓ " : "✕ ") + hm(x.at)}</span></div>`).join("")}</div>` : "";
+      return `<div class="dprun" data-dprun="${r.id}" style="--c:${col}"><div class="top"><div><span class="code">${esc(r.code)}</span> <span class="who">${a ? esc(nameOf(a.driver_id)) : ""}</span></div>${badge}</div>
+        <div class="bar"><i style="width:${pct(done)}%"></i><u style="width:${pct(skip)}%"></u></div>
+        <div class="meta"><span><b>${done}</b> of ${n} done</span>${skip ? `<span style="color:var(--red)">${skip} skipped</span>` : ""}<span>${left} to go</span>${info.map(x => `<span class="mut">${x}</span>`).join("")}</div>${list}</div>`;
+    });
+    $("#dpSum").innerHTML = runs.length ? `<div class="dpsum"><div><b>${runs.length}</b><span>runs ${DNAME[dowOf(date)]}</span></div><div><b>${onRoad}</b><span>on the road</span></div><div><b>${fin}</b><span>finished</span></div><div><b>${tot ? Math.round((tDone + tSkip) / tot * 100) : 0}%</b><span>${tDone + tSkip} of ${tot} stops</span></div></div>` : "";
+    $("#dpCards").innerHTML = cards.join("") || `<div class="card">The active plan (${esc(plan.name)}) has no runs on ${DNAME[dowOf(date)]}.</div>`;
+    $("#dpCards").querySelectorAll("[data-dprun]").forEach(el => el.onclick = () => { DP.open[el.dataset.dprun] = !DP.open[el.dataset.dprun]; loadDispatch(); });
+    $("#dpUpd").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    if (pts.length && DP.fitted !== date) { APP.map.fitBounds(pts, { padding: [30, 30] }); DP.fitted = date; }
+  }
+  const dpOn = () => document.body.dataset.step === "dispatch" && !document.body.classList.contains("home") && !document.hidden;
+  const dpRun = () => loadDispatch().catch(e => { $("#dpUpd").textContent = "Couldn't refresh: " + e.message; });
+  $("#dpDate").onchange = () => { DP.fitted = ""; dpRun(); };
+  $("#dpRefresh").onclick = dpRun;
+  setInterval(() => { if (dpOn()) dpRun(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (dpOn()) dpRun(); });
+
   // ---------- driver screen: only the driver's own assigned runs (enforced by row-level security) ----------
   let D = { prof: null, list: [], cur: null, stops: [], last: {}, map: null, showMap: true };
   // the stop the driver chose to go to (kept per run so it survives switching to Google Maps and back)
@@ -1507,6 +1593,7 @@ const yardMarker = () => L.marker(YARD, { zIndexOffset: 1000, icon: L.divIcon({ 
 const map = L.map("map").setView([51.04, -114.06], 10);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
 let layer = L.layerGroup().addTo(map);
+const dpLayer = L.layerGroup().addTo(map);
 const YARD = [50.9705, -113.96];
 map.on("click", e => {
   if (!selAddr) return;
@@ -1563,7 +1650,7 @@ $("#homeMenu").onclick = goHome;
 
 $("#signOut").addEventListener("click", closeGear);
 
-function show(s) { document.body.dataset.step = s; const si = STEP_ORDER.indexOf(s); document.querySelectorAll(".stepbar button").forEach(b => { const i = STEP_ORDER.indexOf(b.dataset.s); b.classList.toggle("on", i === si); b.classList.toggle("done", si > -1 && i < si); }); document.querySelectorAll(".stepbar .sep").forEach((x, i) => x.classList.toggle("done", i < si)); document.querySelector("#left").scrollTop = 0; document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "review") renderReview(); if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
+function show(s) { document.body.dataset.step = s; if (s !== "dispatch") dpLayer.clearLayers(); else layer.clearLayers(); const si = STEP_ORDER.indexOf(s); document.querySelectorAll(".stepbar button").forEach(b => { const i = STEP_ORDER.indexOf(b.dataset.s); b.classList.toggle("on", i === si); b.classList.toggle("done", si > -1 && i < si); }); document.querySelectorAll(".stepbar .sep").forEach((x, i) => x.classList.toggle("done", i < si)); document.querySelector("#left").scrollTop = 0; document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "review") renderReview(); if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
 
 // division-specific wording on the upload step, and a clean slate when switching division
 function divTexts(d) {
@@ -2189,7 +2276,7 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get DIV() { return DIV; }, get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, openSavedPlan, csv, download, esc, DN, setAllowed, DIVS };
+window.APP = { get DIV() { return DIV; }, get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, openSavedPlan, csv, download, esc, DN, setAllowed, DIVS, map, dpLayer };
 setDiv(sessionStorage.getItem("ssDiv") || "");
 document.dispatchEvent(new Event("app-ready"));
 }
