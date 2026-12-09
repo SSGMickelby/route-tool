@@ -138,7 +138,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261209182753";
+  const BUILD = "20261209194945";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -1705,7 +1705,7 @@ function showStops() {
   STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
   const rs = Object.entries(byRoute).sort();
   $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" data-s="${STEP_ORDER[1]}">Next: ${STEP_LABEL[STEP_ORDER[1]]} ›</button></p>`;
-  $("#loadSum").insertAdjacentHTML("beforeend", `<p><button class="sec" id="freqBtn">Map: visits per week</button></p><div id="freqPanel"></div>`);
+  $("#loadSum").insertAdjacentHTML("beforeend", `<p><button class="sec" id="freqBtn">Map: frequency</button></p><div id="freqPanel"></div>`);
   $("#freqBtn").onclick = () => drawFreqPanel("#freqPanel", false);
   if (LEFT_OUT.length) $("#loadSum").insertAdjacentHTML("afterbegin", `<p class="mut" style="margin-top:0">Left out ${LEFT_OUT.length} Super Save shop/yard call${LEFT_OUT.length > 1 ? "s" : ""} (6025 90 Ave SE, 6429 86 Ave SE): ${LEFT_OUT.map(s => esc(s.route) + " seq " + s.seq).join(", ")}. Keep these as they are in your system.</p>`);
 }
@@ -2186,7 +2186,7 @@ function drawRoutes() {
   if (viewFreq) { drawFreqPanel("#routes", true); return; }
   drawRouteMap(false);
   const V = viewOld ? R.current : R.runs;
-  $("#routes").innerHTML = (R.planName ? `<p style="margin:0 0 8px"><b>Saved plan: ${esc(R.planName)}</b> <span class="mut">(reopened; Current routes times are estimated per route, week totals as saved)</span></p>` : "") + `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button><button id="vFreq">Visits per week</button></div>`
+  $("#routes").innerHTML = (R.planName ? `<p style="margin:0 0 8px"><b>Saved plan: ${esc(R.planName)}</b> <span class="mut">(reopened; Current routes times are estimated per route, week totals as saved)</span></p>` : "") + `<div class="filters" style="margin-bottom:6px"><button id="vNew" class="${viewOld ? "" : "on"}">New routes (${R.runs.length})</button><button id="vOld" class="${viewOld ? "on" : ""}">Current routes as uploaded (${R.current.length})</button><button id="vFreq">Frequency</button></div>`
     + (R.approx ? `<p class="mut" style="color:var(--check)">Driving times were estimated (the road-time service didn't answer), so the routes may be less good than they could be. Try Build routes again later.</p>` : "")
     + `<div class="row" style="margin-bottom:8px"><span class="mut">Tap a route to show it on the map (tap again to hide). Tap a stop to see its details. Showing one route draws the real roads.</span> <button class="sec" id="allRuns" style="padding:3px 10px;font-size:13px">Show all routes</button></div><div class="filters" style="margin-top:0">Show a day: ${[...new Set(V.map(r => r.day))].sort().map(d => `<button data-day="${d}">${DN[d]}</button>`).join("")}</div>` + V.map((r, i) => {
     const c = COLORS[i % COLORS.length]; const shift = r.dur + r.calls * svc;
@@ -2215,7 +2215,7 @@ function freqSites() { // one entry per map spot, with the busiest visit frequen
 function drawFreqPanel(sel, inResults) {
   const sites = freqSites(), cnt = {}; sites.forEach(x => { cnt[x.cat] = (cnt[x.cat] || 0) + 1; });
   const calls = {}; STOPS.forEach(s => { const c = freqCat(s); calls[c] = (calls[c] || 0) + 1; });
-  $(sel).innerHTML = (inResults ? `<div class="filters" style="margin-bottom:6px"><button id="vNew">New routes</button><button id="vOld">Current routes as uploaded</button><button class="on">Visits per week</button></div>` : "")
+  $(sel).innerHTML = (inResults ? `<div class="filters" style="margin-bottom:6px"><button id="vNew">New routes</button><button id="vOld">Current routes as uploaded</button><button class="on">Frequency</button></div>` : "")
     + `<div class="card"><b>Service frequency</b> <span class="mut">Each dot is a site, coloured by its most frequent service. Tick or untick to show only those on the map. Click a dot for its calls.</span><div style="margin:8px 0 2px;display:flex;gap:8px"><button class="sec" data-fall="1" style="padding:4px 10px;font-size:13px">Show all</button><button class="sec" data-fall="0" style="padding:4px 10px;font-size:13px">Hide all</button></div><div style="margin-top:6px">`
     + FREQ_CATS.filter(([k]) => calls[k]).map(([k, l, c]) => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-fc="${k}" ${FREQ_ON.has(k) ? "checked" : ""}><span style="width:14px;height:14px;border-radius:50%;background:${c};display:inline-block;border:1px solid #0006"></span><b>${l}</b> <span class="mut">· ${cnt[k] || 0} sites · ${calls[k] || 0} calls</span></label>`).join("")
     + `</div></div>`;
