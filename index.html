@@ -138,7 +138,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261209153557";
+  const BUILD = "20261209155543";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -1605,7 +1605,7 @@ map.on("click", e => {
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-s]"); if (!b) return; document.body.classList.remove("home"); show(b.dataset.s); closeGear(); });
 let STEP_ORDER = ["load", "addr", "build", "out", "plans"];
 const STEP_LABEL = { load: "Upload Routes", review: "Customer Review", addr: "Confirm Addresses", build: "Route Generator", out: "Proposed Routes", plans: "Create &amp; Save" };
-const STEPS_BY_DIV = { toilet: ["load", "addr", "build", "out", "plans"], propane: ["load", "review", "addr", "build", "out", "plans"] };
+const STEPS_BY_DIV = { toilet: ["load", "addr", "build", "out", "plans"], propane: ["load", "addr", "build", "out", "plans"] }; // Customer Review step parked (Andrew, Dec 9): route calls as they are
 function renderNav(d) { // step bar under the banner + Back / Next buttons at the end of each step
   STEP_ORDER = STEPS_BY_DIV[d] || STEPS_BY_DIV.toilet;
   $("#stepbar").innerHTML = STEP_ORDER.map((k, i) => `<button data-s="${k}"><span class="n">${i + 1}</span><span class="l">${STEP_LABEL[k]}</span></button>`).join('<i class="sep"></i>');
@@ -1655,9 +1655,9 @@ function show(s) { document.body.dataset.step = s; if (s !== "dispatch") dpLayer
 // division-specific wording on the upload step, and a clean slate when switching division
 function divTexts(d) {
   const pr = d === "propane";
-  $("#loadLead").innerHTML = pr ? "Drag in the Route Detail Report for each propane route (1CB1.txt … 5CB1.txt) <b>and</b> the Propane Service Report (.xlsx) with the delivery history. You can also pick up an earlier upload below."
+  $("#loadLead").innerHTML = pr ? "Drag in the Route Detail Report for each propane route (1CB1.txt … 5CB1.txt). You can also pick up an earlier upload below."
     : "Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.";
-  $("#dropHint").textContent = pr ? "route .txt files plus the service report .xlsx" : "one .txt per route, e.g. 1CNE.txt";
+  $("#dropHint").textContent = pr ? "one .txt per route, e.g. 1CB1.txt" : "one .txt per route, e.g. 1CNE.txt";
 }
 function resetData() { STOPS = []; LEFT_OUT = []; RESULT = null; HIST = null; REVIEW = null; selRun = new Set(); layer.clearLayers();
   $("#loadSum").innerHTML = '<span class="mut">No files loaded yet.</span>'; $("#revBody").innerHTML = '<div class="card"><span class="mut">Upload the Propane Service Report (.xlsx) on the Upload step to see suggestions.</span></div>'; }
@@ -1695,7 +1695,6 @@ function showStops() {
   STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
   const rs = Object.entries(byRoute).sort();
   $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" data-s="${STEP_ORDER[1]}">Next: ${STEP_LABEL[STEP_ORDER[1]]} ›</button></p>`;
-  if (DIV === "propane") $("#loadSum").insertAdjacentHTML("beforeend", histLine());
   $("#loadSum").insertAdjacentHTML("beforeend", `<p><button class="sec" id="freqBtn">Map: visits per week</button></p><div id="freqPanel"></div>`);
   $("#freqBtn").onclick = () => drawFreqPanel("#freqPanel", false);
   if (LEFT_OUT.length) $("#loadSum").insertAdjacentHTML("afterbegin", `<p class="mut" style="margin-top:0">Left out ${LEFT_OUT.length} Super Save shop/yard call${LEFT_OUT.length > 1 ? "s" : ""} (6025 90 Ave SE, 6429 86 Ave SE): ${LEFT_OUT.map(s => esc(s.route) + " seq " + s.seq).join(", ")}. Keep these as they are in your system.</p>`);
