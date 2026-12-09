@@ -215,6 +215,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 <div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div></section>
 
 <section id="build"><h2>Route Generator</h2>
+<div id="buildFreq"></div>
 <p class="mut lead">Answer each question from top to bottom, then press the button at the bottom. Hover over any setting to see what it does.</p>
 
 <div class="card grp flow"><h3><span class="qn">1</span>What do you want to do?</h3>
@@ -396,7 +397,7 @@ $("#homeMenu").onclick = goHome;
 
 $("#signOut").addEventListener("click", closeGear);
 
-function show(s) { document.body.dataset.step = s; if (s !== "dispatch") dpLayer.clearLayers(); else layer.clearLayers(); const si = STEP_ORDER.indexOf(s); document.querySelectorAll(".stepbar button").forEach(b => { const i = STEP_ORDER.indexOf(b.dataset.s); b.classList.toggle("on", i === si); b.classList.toggle("done", si > -1 && i < si); }); document.querySelectorAll(".stepbar .sep").forEach((x, i) => x.classList.toggle("done", i < si)); document.querySelector("#left").scrollTop = 0; document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "review") renderReview(); if (s === "out" && RESULT) drawRoutes(); setTimeout(() => map.invalidateSize(), 50); }
+function show(s) { document.body.dataset.step = s; if (s !== "dispatch") dpLayer.clearLayers(); else layer.clearLayers(); const si = STEP_ORDER.indexOf(s); document.querySelectorAll(".stepbar button").forEach(b => { const i = STEP_ORDER.indexOf(b.dataset.s); b.classList.toggle("on", i === si); b.classList.toggle("done", si > -1 && i < si); }); document.querySelectorAll(".stepbar .sep").forEach((x, i) => x.classList.toggle("done", i < si)); document.querySelector("#left").scrollTop = 0; document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === s)); if (s === "addr") { renderAddr(); drawAddr(); } if (s === "review") renderReview(); if (s === "out" && RESULT) drawRoutes(); if (s === "build" && STOPS.length) drawFreqPanel("#buildFreq", false); setTimeout(() => map.invalidateSize(), 50); }
 
 // division-specific wording on the upload step, and a clean slate when switching division
 function divTexts(d) {
@@ -937,35 +938,36 @@ function drawRoutes() {
   $("#routes").querySelectorAll("button[data-day]").forEach(b => b.onclick = () => { const d = +b.dataset.day; selRun = new Set(); V.forEach((r, i) => { if (r.day === d) selRun.add(i); }); selectRun(); });
 }
 let selRun = new Set(), viewOld = false, viewFreq = false;
-const FREQ_CATS = [["1", "1x a week", "#60a5fa"], ["2", "2x a week", "#facc15"], ["3", "3x a week", "#f97316"], ["4", "4x a week", "#ec4899"], ["5", "5x a week", "#ef4444"], ["6", "6x a week", "#a855f7"], ["7", "7x a week", "#7c3aed"], ["L", "Less than weekly / on call", "#a3a3a3"]];
+const FREQ_CATS = [["1", "1x a week", "#60a5fa"], ["2", "2x a week", "#facc15"], ["3", "3x a week", "#f97316"], ["4", "4x a week", "#ec4899"], ["5", "5x a week", "#ef4444"], ["6", "6x a week", "#a855f7"], ["7", "7x a week", "#7c3aed"], ["B", "Every 2 weeks", "#14b8a6"], ["T", "Every 3 weeks", "#22c55e"], ["M", "Monthly", "#a16207"], ["E", "Every set number of days", "#94a3b8"], ["D", "Degree day (by weather)", "#64748b"], ["O", "On call", "#d4d4d8"], ["L", "Other", "#737373"]];
+const FREQ_RANK = { L: 0, O: .1, D: .2, E: .3, M: .4, T: .5, B: .6, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7 };
 let FREQ_ON = new Set(FREQ_CATS.map(c => c[0]));
-function freqCat(s) { if (s.freq !== "W") return "L"; const n = (s.days || []).length; return n <= 1 ? "1" : String(Math.min(n, 7)); }
+function freqCat(s) { const f = String(s.freq || "").trim().toUpperCase(); if (f !== "W") return FREQ_RANK[f] !== undefined && /^[BTMEDO]$/.test(f) ? f : "L"; const n = (s.days || []).length; return n <= 1 ? "1" : String(Math.min(n, 7)); }
 function freqSites() { // one entry per map spot, with the busiest visit frequency there
   const m = new Map();
   for (const s of STOPS) { const g = GEO[s.address]; if (!g || g.lat == null) continue; const k = g.lat.toFixed(5) + "," + g.lon.toFixed(5);
     if (!m.has(k)) m.set(k, { ll: [g.lat, g.lon], calls: [] }); m.get(k).calls.push(s); }
-  const rank = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7 };
-  for (const x of m.values()) x.cat = x.calls.map(freqCat).sort((a, b) => rank[b] - rank[a])[0];
+  for (const x of m.values()) x.cat = x.calls.map(freqCat).sort((a, b) => FREQ_RANK[b] - FREQ_RANK[a])[0];
   return [...m.values()];
 }
 function drawFreqPanel(sel, inResults) {
   const sites = freqSites(), cnt = {}; sites.forEach(x => { cnt[x.cat] = (cnt[x.cat] || 0) + 1; });
   const calls = {}; STOPS.forEach(s => { const c = freqCat(s); calls[c] = (calls[c] || 0) + 1; });
   $(sel).innerHTML = (inResults ? `<div class="filters" style="margin-bottom:6px"><button id="vNew">New routes</button><button id="vOld">Current routes as uploaded</button><button class="on">Visits per week</button></div>` : "")
-    + `<div class="card"><b>Visits per week</b> <span class="mut">Each dot is a site, coloured by its most frequent service. Tick or untick to filter. Click a dot for its calls.</span><div style="margin-top:8px">`
-    + FREQ_CATS.filter(([k]) => calls[k]).map(([k, l, c]) => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-fc="${k}" ${FREQ_ON.has(k) ? "checked" : ""}><span style="width:14px;height:14px;border-radius:50%;background:${c};display:inline-block;border:1px solid #0006"></span><b>${l}</b> <span class="mut">· ${cnt[k] || 0} sites · ${calls[k] || 0} ${k === "L" ? "calls" : "calls a week"}</span></label>`).join("")
+    + `<div class="card"><b>Service frequency</b> <span class="mut">Each dot is a site, coloured by its most frequent service. Tick or untick to show only those on the map. Click a dot for its calls.</span><div style="margin:8px 0 2px;display:flex;gap:8px"><button class="sec" data-fall="1" style="padding:4px 10px;font-size:13px">Show all</button><button class="sec" data-fall="0" style="padding:4px 10px;font-size:13px">Hide all</button></div><div style="margin-top:6px">`
+    + FREQ_CATS.filter(([k]) => calls[k]).map(([k, l, c]) => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-fc="${k}" ${FREQ_ON.has(k) ? "checked" : ""}><span style="width:14px;height:14px;border-radius:50%;background:${c};display:inline-block;border:1px solid #0006"></span><b>${l}</b> <span class="mut">· ${cnt[k] || 0} sites · ${calls[k] || 0} ${FREQ_RANK[k] >= 1 ? "visits a week" : "calls"}</span></label>`).join("")
     + `</div></div>`;
+  $(sel).querySelectorAll("[data-fall]").forEach(b => b.onclick = () => { FREQ_ON = new Set(b.dataset.fall === "1" ? FREQ_CATS.map(c => c[0]) : []); drawFreqPanel(sel, inResults); });
   $(sel).querySelectorAll("input[data-fc]").forEach(cb => cb.onchange = () => { if (cb.checked) FREQ_ON.add(cb.dataset.fc); else FREQ_ON.delete(cb.dataset.fc); drawFreqMap(sites); });
   if (inResults) { $("#vNew").onclick = () => { viewFreq = false; viewOld = false; selRun = new Set(); drawRoutes(); }; $("#vOld").onclick = () => { viewFreq = false; viewOld = true; selRun = new Set(); drawRoutes(); }; }
   drawFreqMap(sites);
 }
 function drawFreqMap(sites) {
   layer.clearLayers(); yardMarker().addTo(layer);
-  const col = Object.fromEntries(FREQ_CATS.map(c => [c[0], c[2]])), rk = { L: 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7 };
+  const col = Object.fromEntries(FREQ_CATS.map(c => [c[0], c[2]])), rk = FREQ_RANK;
   sites.filter(x => FREQ_ON.has(x.cat)).sort((a, b) => rk[a.cat] - rk[b.cat]).forEach(x => {
     const s0 = x.calls[0];
     const info = `<div style="min-width:220px"><b>${esc(s0.name)}</b><br>${esc(s0.address)}<hr style="border:0;border-top:1px solid #ccc;margin:5px 0">` + x.calls.slice().sort((a, b) => String(a.loc_no).localeCompare(String(b.loc_no), undefined, { numeric: true }) || a.route.localeCompare(b.route) || a.seq - b.seq).map(s => `<b>Loc ${esc(s.loc_no)}</b> · ${esc(s.route)} seq ${s.seq} · ${esc((s.days || []).join(" "))}${s.freq !== "W" ? " · freq " + esc(s.freq) : ""}`).join("<br>") + `</div>`;
-    L.circleMarker(x.ll, { radius: x.cat === "L" || x.cat === "1" ? 5 : 7, color: "#000", weight: 1, fillColor: col[x.cat], fillOpacity: .9 }).bindTooltip(esc(s0.name) + " — " + FREQ_CATS.find(c => c[0] === x.cat)[1]).bindPopup(info).addTo(layer);
+    L.circleMarker(x.ll, { radius: FREQ_RANK[x.cat] <= 1 ? 5 : 7, color: "#000", weight: 1, fillColor: col[x.cat], fillOpacity: .9 }).bindTooltip(esc(s0.name) + " — " + FREQ_CATS.find(c => c[0] === x.cat)[1]).bindPopup(info).addTo(layer);
   });
 }
 function selectRun(i) { if (i === null) selRun.clear(); else if (i !== undefined) { if (selRun.has(i)) selRun.delete(i); else selRun.add(i); } document.querySelectorAll("#routes .route").forEach(el => el.classList.toggle("selrun", selRun.has(+el.dataset.run))); drawRouteMap(true); }
