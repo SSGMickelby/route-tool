@@ -322,7 +322,7 @@
     const stops = ids.length ? must(await sb.from("run_stops").select("run_id,seq,call_id,calls(name,raw_address,sites(lat,lon))").in("run_id", ids).order("seq")) : [];
     const ev = asg.length ? must(await sb.from("stop_events").select("assignment_id,call_id,status,created_at").in("assignment_id", asg.map(a => a.id)).order("created_at")) : [];
     const now = Date.now(), L = window.L, layer = APP.dpLayer; layer.clearLayers(); const pts = [];
-    let tot = 0, tDone = 0, tSkip = 0, onRoad = 0, fin = 0;
+    let tToil = 0, tot = 0, tDone = 0, tSkip = 0, onRoad = 0, fin = 0;
     const cards = runs.map((r, ri) => {
       const col = DP_COL[ri % DP_COL.length], a = asg.find(x => x.run_id === r.id);
       // one stop per call; calls at the same site share a stop
@@ -334,7 +334,7 @@
       st.forEach(x => { const ss = x.calls.map(c => last[c]); x.status = ss.every(v => v === "serviced" || v === "skipped") ? (ss.includes("serviced") ? "serviced" : "skipped") : "pending";
         x.at = x.status !== "pending" ? Math.max(...x.calls.map(c => +new Date(at[c] || 0))) : 0; });
       const n = st.length, done = st.filter(x => x.status === "serviced").length, skip = st.filter(x => x.status === "skipped").length, left = n - done - skip;
-      tot += n; tDone += done; tSkip += skip;
+      tot += n; tDone += done; tSkip += skip; tToil += st.reduce((k, x) => k + x.calls.length, 0);
       const t0 = a && a.started_at ? +new Date(a.started_at) : 0;
       let badge, info = [];
       if (!a) badge = `<span class="dpst none">No driver</span>`;
@@ -358,12 +358,12 @@
       const line = st.filter(x => x.lat != null).map(x => [x.lat, x.lon]); if (line.length > 1) L.polyline(line, { color: col, weight: 2, opacity: .45, dashArray: "4 6" }).addTo(layer);
       if (lastStop && a && !a.finished_at) L.marker([lastStop.lat, lastStop.lon], { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="dptruck" style="background:${col}">🚚 ${esc(r.code)}</div>`, iconSize: [70, 22], iconAnchor: [35, 30] }) }).bindTooltip(`${esc(r.code)} · ${esc(nameOf(a.driver_id))}<br>Last stop ${hm(lastStop.at)}`).addTo(layer);
       const pct = v => n ? (v / n * 100).toFixed(1) : 0;
-      const list = DP.open[r.id] ? `<div class="dpstops">${st.map(x => `<div><span class="mut">${x.seq}</span><span>${esc(x.name)}<br><span class="mut">${esc(x.addr)}</span></span><span class="s-${x.status}">${x.status === "pending" ? "" : (x.status === "serviced" ? "✓ " : "✕ ") + hm(x.at)}</span></div>`).join("")}</div>` : "";
+      const list = DP.open[r.id] ? `<div class="dpstops">${st.map(x => `<div><span class="mut">${x.seq}</span><span>${esc(x.name)}${x.calls.length > 1 ? ` <b>(${x.calls.length} toilets)</b>` : ""}<br><span class="mut">${esc(x.addr)}</span></span><span class="s-${x.status}">${x.status === "pending" ? "" : (x.status === "serviced" ? "✓ " : "✕ ") + hm(x.at)}</span></div>`).join("")}</div>` : "";
       return `<div class="dprun" data-dprun="${r.id}" style="--c:${col}"><div class="top"><div><span class="code">${esc(r.code)}</span> <span class="who">${a ? esc(nameOf(a.driver_id)) : ""}</span></div>${badge}</div>
         <div class="bar"><i style="width:${pct(done)}%"></i><u style="width:${pct(skip)}%"></u></div>
-        <div class="meta"><span><b>${done}</b> of ${n} stops done</span><span class="mut">${st.reduce((k, x) => k + x.calls.length, 0)} calls (units) at ${n} stops</span>${skip ? `<span style="color:var(--red)">${skip} skipped</span>` : ""}<span>${left} to go</span>${info.map(x => `<span class="mut">${x}</span>`).join("")}</div>${list}</div>`;
+        <div class="meta"><span><b>${done}</b> of ${n} stops done</span><span><b>${st.filter(x => x.status === "serviced").reduce((k, x) => k + x.calls.length, 0)}</b> of ${st.reduce((k, x) => k + x.calls.length, 0)} toilets done</span>${skip ? `<span style="color:var(--red)">${skip} skipped</span>` : ""}<span>${left} to go</span>${info.map(x => `<span class="mut">${x}</span>`).join("")}</div>${list}</div>`;
     });
-    $("#dpSum").innerHTML = runs.length ? `<div class="dpsum"><div><b>${runs.length}</b><span>runs ${DNAME[dowOf(date)]}</span></div><div><b>${onRoad}</b><span>on the road</span></div><div><b>${fin}</b><span>finished</span></div><div><b>${tot ? Math.round((tDone + tSkip) / tot * 100) : 0}%</b><span>${tDone + tSkip} of ${tot} stops</span></div></div>` : "";
+    $("#dpSum").innerHTML = runs.length ? `<div class="dpsum"><div><b>${runs.length}</b><span>runs ${DNAME[dowOf(date)]}</span></div><div><b>${onRoad}</b><span>on the road</span></div><div><b>${fin}</b><span>finished</span></div><div><b>${tot ? Math.round((tDone + tSkip) / tot * 100) : 0}%</b><span>${tDone + tSkip} of ${tot} stops · ${tToil} toilets</span></div></div>` : "";
     $("#dpCards").innerHTML = cards.join("") || `<div class="card">The active plan (${esc(plan.name)}) has no runs on ${DNAME[dowOf(date)]}.</div>`;
     $("#dpCards").querySelectorAll("[data-dprun]").forEach(el => el.onclick = () => { DP.open[el.dataset.dprun] = !DP.open[el.dataset.dprun]; loadDispatch(); });
     $("#dpUpd").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
