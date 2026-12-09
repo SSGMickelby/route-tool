@@ -52,13 +52,13 @@
   }
 
   async function start() {
-    const prof = (await sb.from("profiles").select("full_name, role, active, must_change_password, divisions").eq("id", me.id).maybeSingle()).data;
+    const prof = (await sb.from("profiles").select("full_name, role, active, must_change_password, divisions, branches").eq("id", me.id).maybeSingle()).data;
     if (!prof || !prof.active) { msg("Your account is turned off. Ask the office."); $("#login").style.display = "flex"; return; }
     if (prof.must_change_password) { $("#login").style.display = "none"; await forcePwChange(); }
     if (prof.role === "driver") { role = "driver"; return startDriver(prof); }
     role = prof.role; $("#login").style.display = "none"; $("#signOut").style.display = "";
     $("#who").textContent = (prof.full_name || me.email) + " · " + role; $("#usersTab").style.display = role === "admin" ? "" : "none";
-    await whenApp(); APP.setAllowed(role === "admin" ? null : prof.divisions); await pullSites(); listImports().catch(() => {});
+    await whenApp(); APP.setAllowed(role === "admin" ? null : prof.divisions); APP.setBranchAllowed(role === "admin" ? null : prof.branches); await pullSites(); listImports().catch(() => {});
   }
   const whenApp = () => window.APP ? Promise.resolve() : new Promise(r => document.addEventListener("app-ready", r, { once: true }));
 
@@ -88,7 +88,7 @@
   async function saveImport(files) {
     if (!me) return; const S = APP.STOPS;
     await pushSites();
-    const imp = must(await sb.from("imports").insert({ division: APP.DIV || "toilet", label: new Date().toLocaleString(), file_names: [...files].map(f => f.name), call_count: S.length, created_by: me.id }).select("id").single());
+    const imp = must(await sb.from("imports").insert({ division: APP.DIV || "toilet", branch: APP.BRANCH, label: new Date().toLocaleString(), file_names: [...files].map(f => f.name), call_count: S.length, created_by: me.id }).select("id").single());
     importId = imp.id; callIds = {};
     const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service, postal: s.postal || null, owns: s.owns || null, freq_days: s.freq_days || null, start_date: s.start || null, file_name: s.file || null }));
     let k = 0;
@@ -99,7 +99,7 @@
   // ---------- earlier uploads ----------
   async function listImports() {
     const box = document.getElementById("recentUploads"); if (!box) return;
-    const d = must(await sb.from("imports").select("id,label,call_count,file_names,created_at").eq("division", APP.DIV || "toilet").order("id", { ascending: false }).limit(8));
+    const d = must(await sb.from("imports").select("id,label,call_count,file_names,created_at").eq("division", APP.DIV || "toilet").eq("branch", APP.BRANCH).order("id", { ascending: false }).limit(8));
     if (!d.length) { box.innerHTML = '<span class="mut">No saved uploads yet.</span>'; return; }
     box.innerHTML = "<b>Saved uploads</b> <span class=\"mut\">(kept 90 days; uploads used by a saved plan are kept with the plan)</span><table style=\"margin-top:6px\">" + d.map((x, i) =>
       `<tr><td>${APP.esc(new Date(x.created_at).toLocaleString())}${i === 0 ? " <b>latest</b>" : ""}</td><td class="n">${x.call_count} calls · ${(x.file_names || []).length} files</td><td><button class="sec" data-imp="${x.id}" style="padding:3px 10px;font-size:13px">Load</button></td></tr>`).join("") + "</table>";
@@ -141,8 +141,8 @@
       const totals = { runs: R.runs.length, calls: sum(R.runs, "calls"), drive_sec: sum(R.runs, "dur"), dist_m: sum(R.runs, "dist"), current: { runs: R.current.length, drive_sec: sum(R.current, "dur"), dist_m: sum(R.current, "dist") }, approx_times: !!R.approx };
       const settings = Object.assign({}, R.P); delete settings.coords;
       const makeActive = $("#planActive").checked && (APP.DIV || "toilet") === "toilet"; // drivers only get toilet plans for now
-      if (makeActive) must(await sb.from("plans").update({ is_active: false }).eq("is_active", true));
-      const plan = must(await sb.from("plans").insert({ division: APP.DIV || "toilet", import_id: importId, name: $("#planName").value.trim() || "Plan " + new Date().toLocaleDateString(), settings, totals, is_active: makeActive, created_by: me.id }).select("id").single());
+      if (makeActive) must(await sb.from("plans").update({ is_active: false }).eq("is_active", true).eq("division", "toilet").eq("branch", APP.BRANCH));
+      const plan = must(await sb.from("plans").insert({ division: APP.DIV || "toilet", branch: APP.BRANCH, import_id: importId, name: $("#planName").value.trim() || "Plan " + new Date().toLocaleDateString(), settings, totals, is_active: makeActive, created_by: me.id }).select("id").single());
       const runs = must(await sb.from("runs").insert(R.runs.map(r => ({ plan_id: plan.id, code: r.name, day: r.day || 7, drive_sec: Math.round(r.dur), dist_m: Math.round(r.dist) }))).select("id,code"));
       const rid = Object.fromEntries(runs.map(r => [r.code, r.id]));
       const stops = R.runs.flatMap(r => r.stops.map((id, k) => ({ run_id: rid[r.name], seq: (k + 1) * 10, call_id: callIds[id] })));
@@ -152,7 +152,7 @@
     } catch (err) { out("Could not save: " + err.message); }
   }
   async function loadPlans() {
-    const d = must(await sb.from("plans").select("id,name,is_active,totals,created_at").eq("division", APP.DIV || "toilet").order("created_at", { ascending: false }));
+    const d = must(await sb.from("plans").select("id,name,is_active,totals,created_at").eq("division", APP.DIV || "toilet").eq("branch", APP.BRANCH).order("created_at", { ascending: false }));
     const h = s => s ? (s / 3600).toFixed(1) : "";
     $("#plansTbl").innerHTML = `<tr><th>Plan</th><th>Saved</th><th>Runs</th><th>Calls</th><th>Drive h/wk</th><th>Km/wk</th><th></th></tr>` + d.map(p => { const t = p.totals || {};
       return `<tr><td>${esc(p.name)} ${p.is_active ? '<span class="chip Good">active</span>' : ""}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td class="n">${t.runs ?? ""}</td><td class="n">${t.calls ?? ""}</td><td class="n">${h(t.drive_sec)}</td><td class="n">${t.dist_m ? Math.round(t.dist_m / 1000) : ""}</td>
@@ -168,7 +168,7 @@
     return rows.map(x => ({ run: R[x.run_id], seq: x.seq, c: x.calls })).sort((a, b) => a.run.day - b.run.day || a.run.code.localeCompare(b.run.code) || a.seq - b.seq);
   }
   async function planAction(act, id) {
-    if (act === "activate") { must(await sb.from("plans").update({ is_active: false }).eq("is_active", true)); must(await sb.from("plans").update({ is_active: true }).eq("id", id)); return loadPlans(); }
+    if (act === "activate") { must(await sb.from("plans").update({ is_active: false }).eq("is_active", true).eq("division", "toilet").eq("branch", APP.BRANCH)); must(await sb.from("plans").update({ is_active: true }).eq("id", id)); return loadPlans(); }
     if (act === "del") { if (!confirm("Delete this saved plan? This can't be undone.")) return; must(await sb.from("plans").delete().eq("id", id)); return loadPlans(); }
     if (act === "open") return openPlan(id);
     const rows = await planRows(id), DN = APP.DN, DIX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -200,10 +200,11 @@
 
   // ---------- users (admin) ----------
   async function loadUsers() {
-    const d = must(await sb.from("profiles").select("id,full_name,username,role,active,must_change_password,divisions,created_at").order("created_at"));
+    const d = must(await sb.from("profiles").select("id,full_name,username,role,active,must_change_password,divisions,branches,created_at").order("created_at"));
     USERNAMES = new Set(d.map(u => (u.username || "").toLowerCase()).filter(Boolean)); apPreview();
-    $("#usersTbl").innerHTML = `<tr><th>Name</th><th>Username</th><th>Role</th><th>Divisions</th><th>On</th><th>Password</th><th>Joined</th></tr>` + d.map(u => `<tr><td>${esc(u.full_name)}</td><td>${u.username ? `<b>${esc(u.username)}</b>` : `<span class="mut">email login</span>`}</td>
+    $("#usersTbl").innerHTML = `<tr><th>Name</th><th>Username</th><th>Role</th><th>Branch</th><th>Divisions</th><th>On</th><th>Password</th><th>Joined</th></tr>` + d.map(u => `<tr><td>${esc(u.full_name)}</td><td>${u.username ? `<b>${esc(u.username)}</b>` : `<span class="mut">email login</span>`}</td>
       <td><select data-uid="${u.id}" data-f="role" ${u.id === me.id ? "disabled" : ""}>${["admin", "dispatcher", "driver"].map(r => `<option ${r === u.role ? "selected" : ""}>${r}</option>`).join("")}</select></td>
+      <td style="font-size:12px;white-space:nowrap">${u.role === "admin" ? `<span class="mut">All</span>` : Object.keys(APP.BRANCHES).map(k => `<label style="margin-right:6px"><input type="checkbox" data-brs="${u.id}" value="${k}" ${!u.branches || u.branches.includes(k) ? "checked" : ""}> ${APP.BRANCHES[k].name}</label>`).join("")}</td>
       <td style="font-size:12px;white-space:nowrap">${u.role === "dispatcher" ? Object.keys(APP.DIVS).map(k => `<label title="${APP.DIVS[k]}" style="margin-right:6px"><input type="checkbox" data-divs="${u.id}" value="${k}" ${!u.divisions || u.divisions.includes(k) ? "checked" : ""}> ${APP.DIVS[k].replace(" Routing", "")}</label>`).join("") : `<span class="mut">${u.role === "admin" ? "All" : "Own runs"}</span>`}</td>
       <td><input type="checkbox" data-uid="${u.id}" data-f="active" ${u.active ? "checked" : ""} ${u.id === me.id ? "disabled" : ""}></td>
       <td>${u.must_change_password ? `<span class="mut" style="font-size:12px">not changed yet</span> ` : ""}${u.id === me.id ? "" : `<button class="sec" data-reset="${u.id}" data-name="${esc(u.full_name)}">Reset</button>`}</td>
@@ -211,6 +212,10 @@
     $("#usersTbl").querySelectorAll("[data-f]").forEach(el => el.onchange = async () => {
       const v = el.dataset.f === "active" ? el.checked : el.value;
       const { error } = await sb.from("profiles").update({ [el.dataset.f]: v }).eq("id", el.dataset.uid); if (error) { alert(error.message); loadUsers(); } });
+    $("#usersTbl").querySelectorAll("[data-brs]").forEach(el => el.onchange = async () => {
+      const id = el.dataset.brs, boxes = [...$("#usersTbl").querySelectorAll(`[data-brs="${id}"]`)], on = boxes.filter(b => b.checked).map(b => b.value);
+      if (!on.length) { el.checked = true; return alert("Leave at least one branch on. To block someone, untick On instead."); }
+      const { error } = await sb.from("profiles").update({ branches: on.length === boxes.length ? null : on }).eq("id", id); if (error) { alert(error.message); loadUsers(); } });
     $("#usersTbl").querySelectorAll("[data-divs]").forEach(el => el.onchange = async () => {
       const id = el.dataset.divs, boxes = [...$("#usersTbl").querySelectorAll(`[data-divs="${id}"]`)], on = boxes.filter(b => b.checked).map(b => b.value);
       if (!on.length) { el.checked = true; return alert("Leave at least one division on. To block someone, untick On instead."); }
@@ -270,7 +275,7 @@
   async function loadAssign() {
     if (!$("#asDate").value) $("#asDate").value = todayYMD();
     const date = $("#asDate").value, wd = dowOf(date) || 7; $("#asMsg").textContent = "";
-    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).maybeSingle()).data;
+    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).eq("division", "toilet").eq("branch", APP.BRANCH).maybeSingle()).data;
     if (!plan) { $("#asTbl").innerHTML = `<tr><td style="padding:14px">No active plan yet. Open <b>Saved plans</b> and click <b>Make active</b> on the plan the drivers should run.</td></tr>`; AS = null; return; }
     const runs = must(await sb.from("runs").select("id,code,day").eq("plan_id", plan.id).eq("day", wd).order("code"));
     const people = must(await sb.from("profiles").select("id,full_name,role,active").eq("active", true).order("full_name"));
@@ -312,7 +317,7 @@
   async function loadDispatch() {
     if (!$("#dpDate").value) $("#dpDate").value = todayYMD();
     const date = $("#dpDate").value, wd = dowOf(date) || 7, isToday = date === todayYMD();
-    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).maybeSingle()).data;
+    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).eq("division", "toilet").eq("branch", APP.BRANCH).maybeSingle()).data;
     if (!plan) { $("#dpSum").innerHTML = ""; $("#dpCards").innerHTML = `<div class="card">No active plan yet.</div>`; return; }
     const runs = must(await sb.from("runs").select("id,code,day,drive_sec").eq("plan_id", plan.id).eq("day", wd).order("code"));
     const ids = runs.map(r => r.id);
@@ -369,6 +374,10 @@
     $("#dpUpd").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
     if (pts.length && DP.fitted !== date) { APP.map.fitBounds(pts, { padding: [30, 30] }); DP.fitted = date; }
   }
+  document.addEventListener("branch-changed", () => {
+    const st = document.body.dataset.step;
+    if (st === "plans") loadPlans(); if (st === "assign") loadAssign().catch(() => {}); if (st === "dispatch") { DP.fitted = ""; dpRun(); }
+  });
   const dpOn = () => document.body.dataset.step === "dispatch" && !document.body.classList.contains("home") && !document.hidden;
   const dpRun = () => loadDispatch().catch(e => { $("#dpUpd").textContent = "Couldn't refresh: " + e.message; });
   $("#dpDate").onchange = () => { DP.fitted = ""; dpRun(); };

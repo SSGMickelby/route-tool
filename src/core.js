@@ -58,7 +58,10 @@
     ["WHEATLAND COUNTY", "Wheatland County"], ["ROCKY VIEW COUNTY", "Rocky View County"],
     ["ROCKYVIEW COUNTY", "Rocky View County"], ["ROCKYVIEW NO.44", "Rocky View County"],
     ["ROCKYVIEW", "Rocky View County"], ["ROCKY VIEW", "Rocky View County"], ["ROCK VIEW", "Rocky View County"],
-    ["STONEY NAKODA", "Stoney Nakoda"], ["STONEY DAKOTA", "Stoney Nakoda"]
+    ["STONEY NAKODA", "Stoney Nakoda"], ["STONEY DAKOTA", "Stoney Nakoda"],
+    ["EDMONTON", "Edmonton"], ["ST ALBERT", "St. Albert"], ["ST. ALBERT", "St. Albert"], ["SHERWOOD PARK", "Sherwood Park"], ["SPRUCE GROVE", "Spruce Grove"],
+    ["STONY PLAIN", "Stony Plain"], ["LEDUC", "Leduc"], ["NISKU", "Nisku"], ["BEAUMONT", "Beaumont"], ["FORT SASKATCHEWAN", "Fort Saskatchewan"], ["FT SASKATCHEWAN", "Fort Saskatchewan"],
+    ["ACHESON", "Acheson"], ["PARKLAND COUNTY", "Parkland County"], ["STRATHCONA COUNTY", "Strathcona County"], ["DEVON", "Devon"], ["MORINVILLE", "Morinville"]
   ];
   function matchCity(raw) {
     const c = raw.trim().toUpperCase().replace(/\.$/, "");
@@ -208,7 +211,7 @@
     }
     return { raw, kind: "place", q: normStreet(s) + ", " + city, city, hint: hint.join("; ") };
   }
-  function guessCity(s) { return /\b(NE|NW|SE|SW)\b/.test(s) ? "Calgary" : "Calgary"; }
+  function guessCity(s) { return (typeof window !== "undefined" && window.BRANCH_CITY) || "Calgary"; }
 
   /* Calgary grid helper: "2765 48 Avenue NE" -> cross street "27 Street NE" */
   function gridCross(c) {

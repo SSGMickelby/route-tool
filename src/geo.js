@@ -1,8 +1,8 @@
 /* Browser-side geocoding + road distances (OpenStreetMap Nominatim/Photon, OSRM). Needs core.js. */
 (function (root) {
   const C = root.RouteCore;
-  const VIEWBOX = "-115.3,51.85,-112.8,50.35";
-  const CENTER = [51.0, -114.0];
+  // search area follows the branch picked in the app (Calgary or Edmonton)
+  const BG = () => root.BRANCH_GEO || { viewbox: "-115.3,51.85,-112.8,50.35", center: [51.0, -114.0] };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   let lastNomi = 0, lastPhoton = 0;
   async function getJSON(url, kind) {
@@ -17,12 +17,12 @@
     }
     return null;
   }
-  const photon = q => getJSON("https://photon.komoot.io/api/?limit=6&lat=51.04&lon=-114.06&bbox=" + VIEWBOX.split(",").map(Number).filter((_, i) => true).join(",").replace(/^(.+?),(.+?),(.+?),(.+)$/, (m, a, b, c, d) => [a, d, c, b].join(",")) + "&q=" + encodeURIComponent(q), "photon");
-  const nomi = params => getJSON("https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=ca&addressdetails=1&viewbox=" + VIEWBOX + "&bounded=1&" + params, "nomi");
+  const photon = q => getJSON("https://photon.komoot.io/api/?limit=6&lat=" + BG().center[0] + "&lon=" + BG().center[1] + "&bbox=" + BG().viewbox.split(",").map(Number).filter((_, i) => true).join(",").replace(/^(.+?),(.+?),(.+?),(.+)$/, (m, a, b, c, d) => [a, d, c, b].join(",")) + "&q=" + encodeURIComponent(q), "photon");
+  const nomi = params => getJSON("https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=ca&addressdetails=1&viewbox=" + BG().viewbox + "&bounded=1&" + params, "nomi");
 
   const num = s => (String(s || "").match(/^\d+/) || [""])[0];
   const firstWord = s => (String(s || "").toLowerCase().match(/[a-z]{3,}|\d+/) || [""])[0];
-  const inArea = (lat, lon) => C.hav(CENTER, [lat, lon]) < 140000;
+  const inArea = (lat, lon) => C.hav(BG().center, [lat, lon]) < 140000;
 
   function streetSimilar(a, b) {
     const wa = String(a || "").toLowerCase().replace(/\b(street|avenue|road|drive|boulevard|trail|way|place|court|crescent|close|common)\b/g, "").replace(/\s+/g, " ").trim();
@@ -67,7 +67,7 @@
       return r;
     };
     if (c.kind === "street") {
-      const full = c.q + ", " + (c.city || "Calgary") + ", Alberta";
+      const full = c.q + ", " + (c.city || root.BRANCH_CITY || "Calgary") + ", Alberta";
       const ph = await photon(full);
       for (const f of (ph && ph.features) || []) {
         const h = photonHit(f);
@@ -85,7 +85,7 @@
         const x = await intersection(g[0], g[1], "Calgary");
         if (x.ok) return cap(Object.assign(R, { lat: x.lat, lon: x.lon, conf: "Approx", how: "block location from Calgary grid (" + g.join(" & ") + ")" }));
       }
-      for (const q of [c.street + ", " + (c.city || "Calgary") + ", Alberta", c.street + ", Alberta"]) {
+      for (const q of [c.street + ", " + (c.city || root.BRANCH_CITY || "Calgary") + ", Alberta", c.street + ", Alberta"]) {
         const ps = await photon(q);
         for (const f of (ps && ps.features) || []) {
           const h = photonHit(f);
@@ -96,7 +96,7 @@
       return cap(R);
     }
     if (c.kind === "x") {
-      const x = await intersection(c.roads[0], c.roads[1], c.city || "Calgary");
+      const x = await intersection(c.roads[0], c.roads[1], c.city || root.BRANCH_CITY || "Calgary");
       if (x.ok) return cap(Object.assign(R, { lat: x.lat, lon: x.lon, conf: c.rural ? "Approx" : "Good", how: (c.rural ? "rural road corner " : "intersection ") + c.roads.join(" & ") }));
       const ps = await photon(c.roads[0] + ", " + c.city + ", Alberta");
       const f = ps && ps.features && ps.features[0];
