@@ -141,8 +141,8 @@
       const totals = { runs: R.runs.length, calls: sum(R.runs, "calls"), drive_sec: sum(R.runs, "dur"), dist_m: sum(R.runs, "dist"), current: { runs: R.current.length, drive_sec: sum(R.current, "dur"), dist_m: sum(R.current, "dist") }, approx_times: !!R.approx };
       const settings = Object.assign({}, R.P); delete settings.coords;
       const makeActive = $("#planActive").checked && (APP.DIV || "toilet") === "toilet"; // drivers only get toilet plans for now
-      if (makeActive) must(await sb.from("plans").update({ is_active: false }).eq("is_active", true).eq("division", "toilet").eq("branch", APP.BRANCH));
-      const plan = must(await sb.from("plans").insert({ division: APP.DIV || "toilet", branch: APP.BRANCH, import_id: importId, name: $("#planName").value.trim() || "Plan " + new Date().toLocaleDateString(), settings, totals, is_active: makeActive, created_by: me.id }).select("id").single());
+      if (makeActive) must(await sb.from("plans").update({ live: false }).eq("live", true).eq("division", "toilet").eq("branch", APP.BRANCH));
+      const plan = must(await sb.from("plans").insert({ division: APP.DIV || "toilet", branch: APP.BRANCH, import_id: importId, name: $("#planName").value.trim() || "Plan " + new Date().toLocaleDateString(), settings, totals, live: makeActive, created_by: me.id }).select("id").single());
       const runs = must(await sb.from("runs").insert(R.runs.map(r => ({ plan_id: plan.id, code: r.name, day: r.day || 7, drive_sec: Math.round(r.dur), dist_m: Math.round(r.dist) }))).select("id,code"));
       const rid = Object.fromEntries(runs.map(r => [r.code, r.id]));
       const stops = R.runs.flatMap(r => r.stops.map((id, k) => ({ run_id: rid[r.name], seq: (k + 1) * 10, call_id: callIds[id] })));
@@ -152,11 +152,11 @@
     } catch (err) { out("Could not save: " + err.message); }
   }
   async function loadPlans() {
-    const d = must(await sb.from("plans").select("id,name,is_active,totals,created_at").eq("division", APP.DIV || "toilet").eq("branch", APP.BRANCH).order("created_at", { ascending: false }));
+    const d = must(await sb.from("plans").select("id,name,live,totals,created_at").eq("division", APP.DIV || "toilet").eq("branch", APP.BRANCH).order("created_at", { ascending: false }));
     const h = s => s ? (s / 3600).toFixed(1) : "";
     $("#plansTbl").innerHTML = `<tr><th>Plan</th><th>Saved</th><th>Runs</th><th>Calls</th><th>Drive h/wk</th><th>Km/wk</th><th></th></tr>` + d.map(p => { const t = p.totals || {};
-      return `<tr><td>${esc(p.name)} ${p.is_active ? '<span class="chip Good">active</span>' : ""}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td class="n">${t.runs ?? ""}</td><td class="n">${t.calls ?? ""}</td><td class="n">${h(t.drive_sec)}</td><td class="n">${t.dist_m ? Math.round(t.dist_m / 1000) : ""}</td>
-      <td><button data-act="open" data-id="${p.id}">Open on map</button> <button class="sec" data-act="csv" data-id="${p.id}">Routes CSV</button> <button class="sec" data-act="moved" data-id="${p.id}">Moved calls CSV</button> ${p.is_active ? "" : `<button class="sec" data-act="activate" data-id="${p.id}">Make active</button>`} ${role === "admin" ? `<button class="sec" data-act="del" data-id="${p.id}">Delete</button>` : ""}</td></tr>`; }).join("");
+      return `<tr><td>${esc(p.name)} ${p.live ? '<span class="chip Good">active</span>' : ""}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td class="n">${t.runs ?? ""}</td><td class="n">${t.calls ?? ""}</td><td class="n">${h(t.drive_sec)}</td><td class="n">${t.dist_m ? Math.round(t.dist_m / 1000) : ""}</td>
+      <td><button data-act="open" data-id="${p.id}">Open on map</button> <button class="sec" data-act="csv" data-id="${p.id}">Routes CSV</button> <button class="sec" data-act="moved" data-id="${p.id}">Moved calls CSV</button> ${p.live ? "" : `<button class="sec" data-act="activate" data-id="${p.id}">Make active</button>`} ${role === "admin" ? `<button class="sec" data-act="del" data-id="${p.id}">Delete</button>` : ""}</td></tr>`; }).join("");
   }
   async function planRows(planId) {
     const runs = must(await sb.from("runs").select("id,code,day").eq("plan_id", planId));
@@ -168,7 +168,7 @@
     return rows.map(x => ({ run: R[x.run_id], seq: x.seq, c: x.calls })).sort((a, b) => a.run.day - b.run.day || a.run.code.localeCompare(b.run.code) || a.seq - b.seq);
   }
   async function planAction(act, id) {
-    if (act === "activate") { must(await sb.from("plans").update({ is_active: false }).eq("is_active", true).eq("division", "toilet").eq("branch", APP.BRANCH)); must(await sb.from("plans").update({ is_active: true }).eq("id", id)); return loadPlans(); }
+    if (act === "activate") { must(await sb.from("plans").update({ live: false }).eq("live", true).eq("division", "toilet").eq("branch", APP.BRANCH)); must(await sb.from("plans").update({ live: true }).eq("id", id)); return loadPlans(); }
     if (act === "del") { if (!confirm("Delete this saved plan? This can't be undone.")) return; must(await sb.from("plans").delete().eq("id", id)); return loadPlans(); }
     if (act === "open") return openPlan(id);
     const rows = await planRows(id), DN = APP.DN, DIX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -275,7 +275,7 @@
   async function loadAssign() {
     if (!$("#asDate").value) $("#asDate").value = todayYMD();
     const date = $("#asDate").value, wd = dowOf(date) || 7; $("#asMsg").textContent = "";
-    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).eq("division", "toilet").eq("branch", APP.BRANCH).maybeSingle()).data;
+    const plan = (await sb.from("plans").select("id,name").eq("live", true).eq("division", "toilet").eq("branch", APP.BRANCH).maybeSingle()).data;
     if (!plan) { $("#asTbl").innerHTML = `<tr><td style="padding:14px">No active plan yet. Open <b>Saved plans</b> and click <b>Make active</b> on the plan the drivers should run.</td></tr>`; AS = null; return; }
     const runs = must(await sb.from("runs").select("id,code,day").eq("plan_id", plan.id).eq("day", wd).order("code"));
     const people = must(await sb.from("profiles").select("id,full_name,role,active").eq("active", true).order("full_name"));
@@ -317,7 +317,7 @@
   async function loadDispatch() {
     if (!$("#dpDate").value) $("#dpDate").value = todayYMD();
     const date = $("#dpDate").value, wd = dowOf(date) || 7, isToday = date === todayYMD();
-    const plan = (await sb.from("plans").select("id,name").eq("is_active", true).eq("division", "toilet").eq("branch", APP.BRANCH).maybeSingle()).data;
+    const plan = (await sb.from("plans").select("id,name").eq("live", true).eq("division", "toilet").eq("branch", APP.BRANCH).maybeSingle()).data;
     if (!plan) { $("#dpSum").innerHTML = ""; $("#dpCards").innerHTML = `<div class="card">No active plan yet.</div>`; return; }
     const runs = must(await sb.from("runs").select("id,code,day,drive_sec").eq("plan_id", plan.id).eq("day", wd).order("code"));
     const ids = runs.map(r => r.id);
