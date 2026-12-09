@@ -361,7 +361,7 @@
       const list = DP.open[r.id] ? `<div class="dpstops">${st.map(x => `<div><span class="mut">${x.seq}</span><span>${esc(x.name)}<br><span class="mut">${esc(x.addr)}</span></span><span class="s-${x.status}">${x.status === "pending" ? "" : (x.status === "serviced" ? "✓ " : "✕ ") + hm(x.at)}</span></div>`).join("")}</div>` : "";
       return `<div class="dprun" data-dprun="${r.id}" style="--c:${col}"><div class="top"><div><span class="code">${esc(r.code)}</span> <span class="who">${a ? esc(nameOf(a.driver_id)) : ""}</span></div>${badge}</div>
         <div class="bar"><i style="width:${pct(done)}%"></i><u style="width:${pct(skip)}%"></u></div>
-        <div class="meta"><span><b>${done}</b> of ${n} done</span>${skip ? `<span style="color:var(--red)">${skip} skipped</span>` : ""}<span>${left} to go</span>${info.map(x => `<span class="mut">${x}</span>`).join("")}</div>${list}</div>`;
+        <div class="meta"><span><b>${done}</b> of ${n} stops done</span><span class="mut">${st.reduce((k, x) => k + x.calls.length, 0)} calls (units) at ${n} stops</span>${skip ? `<span style="color:var(--red)">${skip} skipped</span>` : ""}<span>${left} to go</span>${info.map(x => `<span class="mut">${x}</span>`).join("")}</div>${list}</div>`;
     });
     $("#dpSum").innerHTML = runs.length ? `<div class="dpsum"><div><b>${runs.length}</b><span>runs ${DNAME[dowOf(date)]}</span></div><div><b>${onRoad}</b><span>on the road</span></div><div><b>${fin}</b><span>finished</span></div><div><b>${tot ? Math.round((tDone + tSkip) / tot * 100) : 0}%</b><span>${tDone + tSkip} of ${tot} stops</span></div></div>` : "";
     $("#dpCards").innerHTML = cards.join("") || `<div class="card">The active plan (${esc(plan.name)}) has no runs on ${DNAME[dowOf(date)]}.</div>`;
