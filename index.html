@@ -138,12 +138,21 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261209163534";
+  const BUILD = "20261209164346";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
       const m = (await r.text()).match(/const BUILD = "(\d+)"/);
-      if (m && m[1] !== BUILD && m[1] > BUILD) location.replace(location.pathname + "?v=" + m[1] + location.hash);
+      if (!(m && m[1] !== BUILD && m[1] > BUILD)) return;
+      const url = location.pathname + "?v=" + m[1] + location.hash;
+      // never wipe work in progress: only reload by itself when nothing is loaded; otherwise offer a button
+      const busy = window.APP && (APP.STOPS.length || APP.RESULT);
+      if (!busy) return location.replace(url);
+      if (document.getElementById("updBar")) return;
+      const b = document.createElement("div"); b.id = "updBar";
+      b.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:6000;background:#0068b3;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;font:600 14px Montserrat,system-ui,sans-serif";
+      b.innerHTML = 'A new version of the app is ready. Finish what you\'re doing first. <button style="background:#fff;color:#0068b3;border:0;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer">Reload now</button>';
+      b.querySelector("button").onclick = () => location.replace(url); document.body.appendChild(b);
     } catch (e) {}
   }
   check(); setInterval(check, 5 * 60 * 1000);
