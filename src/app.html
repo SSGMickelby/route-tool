@@ -286,7 +286,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 <div id="apPreview" style="margin:8px 0"></div>
 <label class="f">Starting password (they change it at first sign-in)<input id="apPass" type="password" autocomplete="new-password" style="width:100%;max-width:320px"></label>
 <div class="row" style="margin-top:8px"><button class="act" id="apCreate">Create accounts</button><span id="apMsg" class="mut" style="font-size:13px;margin-left:10px"></span></div></div>
-<div class="card" style="padding:0"><table id="usersTbl"></table></div></section>
+<div class="card" style="padding:0;overflow-x:auto"><table id="usersTbl"></table></div></section>
 </div><div id="map"></div></main>
 <div id="drv"><div id="drvTop"></div><div id="drvHead"></div><div id="drvMap"></div><div id="drvBody"></div></div>
 
@@ -342,8 +342,15 @@ function goHome() {
   if (document.body.classList.contains("driver")) return; document.body.dataset.div = "";
   sessionStorage.removeItem("ssDiv"); document.body.classList.add("home"); document.querySelector("header h1").lastChild.textContent = "Route Builder"; closeGear();
 }
+let ALLOWED = null; // null = all divisions; set per person by the admin
+function setAllowed(list) {
+  ALLOWED = list && list.length ? list : null;
+  document.querySelectorAll("#home .tile").forEach(b => b.style.display = !ALLOWED || ALLOWED.includes(b.dataset.div) ? "" : "none");
+  if (ALLOWED && DIV && !ALLOWED.includes(document.body.dataset.div)) goHome();
+  if (ALLOWED && ALLOWED.length === 1 && document.body.dataset.div !== ALLOWED[0]) setDiv(ALLOWED[0]);
+}
 function setDiv(d) {
-  if (!DIVS[d]) return goHome(); sessionStorage.setItem("ssDiv", d); document.body.classList.remove("home"); document.body.dataset.div = d;
+  if (!DIVS[d] || (ALLOWED && !ALLOWED.includes(d))) return goHome(); sessionStorage.setItem("ssDiv", d); document.body.classList.remove("home"); document.body.dataset.div = d;
   document.querySelector("header h1").lastChild.textContent = DIVS[d];
   if (d === "toilet" || d === "propane") {
     const switched = DIV !== d; DIV = d; renderNav(d); divTexts(d);
@@ -992,7 +999,7 @@ $("#csvMoved").onclick = () => { const R = RESULT; if (!R) return; const rows = 
 $("#csvAddr").onclick = () => { const rows = [["Address (system)", "Postal (system)", "Cleaned / City record", "Status", "How placed", "Postal (map)", "Lat", "Lon"]];
   addrRows().forEach(r => { const g = GEO[r.raw] || {}; rows.push([r.raw, r.postal, g.suggest || cleanText(r.clean), g.conf || "Failed", g.how, g.postcode, g.lat, g.lon]); });
   download("addresses.csv", csv(rows)); };
-window.APP = { get DIV() { return DIV; }, get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, openSavedPlan, csv, download, esc, DN };
+window.APP = { get DIV() { return DIV; }, get STOPS() { return STOPS; }, get GEO() { return GEO; }, get RESULT() { return RESULT; }, set RESULT(v) { RESULT = v; selRun = new Set(); viewOld = false; viewFreq = false; }, renderAddr, drawAddr, show, saveGeo, setStops, openSavedPlan, csv, download, esc, DN, setAllowed, DIVS };
 setDiv(sessionStorage.getItem("ssDiv") || "");
 document.dispatchEvent(new Event("app-ready"));
 }

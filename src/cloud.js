@@ -52,13 +52,13 @@
   }
 
   async function start() {
-    const prof = (await sb.from("profiles").select("full_name, role, active, must_change_password").eq("id", me.id).maybeSingle()).data;
+    const prof = (await sb.from("profiles").select("full_name, role, active, must_change_password, divisions").eq("id", me.id).maybeSingle()).data;
     if (!prof || !prof.active) { msg("Your account is turned off. Ask the office."); $("#login").style.display = "flex"; return; }
     if (prof.must_change_password) { $("#login").style.display = "none"; await forcePwChange(); }
     if (prof.role === "driver") { role = "driver"; return startDriver(prof); }
     role = prof.role; $("#login").style.display = "none"; $("#signOut").style.display = "";
     $("#who").textContent = (prof.full_name || me.email) + " · " + role; $("#usersTab").style.display = role === "admin" ? "" : "none";
-    await whenApp(); await pullSites(); listImports().catch(() => {});
+    await whenApp(); APP.setAllowed(role === "admin" ? null : prof.divisions); await pullSites(); listImports().catch(() => {});
   }
   const whenApp = () => window.APP ? Promise.resolve() : new Promise(r => document.addEventListener("app-ready", r, { once: true }));
 
@@ -199,16 +199,21 @@
 
   // ---------- users (admin) ----------
   async function loadUsers() {
-    const d = must(await sb.from("profiles").select("id,full_name,username,role,active,must_change_password,created_at").order("created_at"));
+    const d = must(await sb.from("profiles").select("id,full_name,username,role,active,must_change_password,divisions,created_at").order("created_at"));
     USERNAMES = new Set(d.map(u => (u.username || "").toLowerCase()).filter(Boolean)); apPreview();
-    $("#usersTbl").innerHTML = `<tr><th>Name</th><th>Username</th><th>Role</th><th>On</th><th>Password</th><th>Joined</th></tr>` + d.map(u => `<tr><td>${esc(u.full_name)}</td><td>${u.username ? `<b>${esc(u.username)}</b>` : `<span class="mut">email login</span>`}</td>
+    $("#usersTbl").innerHTML = `<tr><th>Name</th><th>Username</th><th>Role</th><th>Divisions</th><th>On</th><th>Password</th><th>Joined</th></tr>` + d.map(u => `<tr><td>${esc(u.full_name)}</td><td>${u.username ? `<b>${esc(u.username)}</b>` : `<span class="mut">email login</span>`}</td>
       <td><select data-uid="${u.id}" data-f="role" ${u.id === me.id ? "disabled" : ""}>${["admin", "dispatcher", "driver"].map(r => `<option ${r === u.role ? "selected" : ""}>${r}</option>`).join("")}</select></td>
+      <td style="font-size:12px;white-space:nowrap">${u.role === "dispatcher" ? Object.keys(APP.DIVS).map(k => `<label title="${APP.DIVS[k]}" style="margin-right:6px"><input type="checkbox" data-divs="${u.id}" value="${k}" ${!u.divisions || u.divisions.includes(k) ? "checked" : ""}> ${APP.DIVS[k].replace(" Routing", "")}</label>`).join("") : `<span class="mut">${u.role === "admin" ? "All" : "Own runs"}</span>`}</td>
       <td><input type="checkbox" data-uid="${u.id}" data-f="active" ${u.active ? "checked" : ""} ${u.id === me.id ? "disabled" : ""}></td>
       <td>${u.must_change_password ? `<span class="mut" style="font-size:12px">not changed yet</span> ` : ""}${u.id === me.id ? "" : `<button class="sec" data-reset="${u.id}" data-name="${esc(u.full_name)}">Reset</button>`}</td>
       <td>${new Date(u.created_at).toLocaleDateString()}</td></tr>`).join("");
     $("#usersTbl").querySelectorAll("[data-f]").forEach(el => el.onchange = async () => {
       const v = el.dataset.f === "active" ? el.checked : el.value;
       const { error } = await sb.from("profiles").update({ [el.dataset.f]: v }).eq("id", el.dataset.uid); if (error) { alert(error.message); loadUsers(); } });
+    $("#usersTbl").querySelectorAll("[data-divs]").forEach(el => el.onchange = async () => {
+      const id = el.dataset.divs, boxes = [...$("#usersTbl").querySelectorAll(`[data-divs="${id}"]`)], on = boxes.filter(b => b.checked).map(b => b.value);
+      if (!on.length) { el.checked = true; return alert("Leave at least one division on. To block someone, untick On instead."); }
+      const { error } = await sb.from("profiles").update({ divisions: on.length === boxes.length ? null : on }).eq("id", id); if (error) { alert(error.message); loadUsers(); } });
     $("#usersTbl").querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
       const p = prompt("New starting password for " + b.dataset.name + " (12+ characters, letters and numbers). They will have to change it when they sign in.");
       if (p == null) return; if (!pwGood(p)) return alert("Use at least 12 characters, with letters and numbers.");
