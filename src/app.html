@@ -211,7 +211,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 <span class="ab-g" id="gGroup"><button class="sec" id="gRecheck">Re-check with Google</button><label class="tgl" title="Also re-check addresses that already look good"><input type="checkbox" id="gAll"><i></i><span>Include all addresses</span></label></span></div>
 <div id="prog"><div></div></div><div id="geoMsg" class="mut ab-msg"></div></div>
 <div class="card" id="fixCard" style="margin:10px 0;display:none"><b>Fix: <span id="fixWho"></span></b><br><span class="mut">Type a better address, cross streets (e.g. <i>17 Ave &amp; 37 St SW</i>), latitude, longitude (e.g. <i>51.0447, -114.0719</i>), or a Google plus code (e.g. <i>2WVH+V6</i>). You can also paste a Google Maps link, or just click the map.</span>
-<div class="row" style="margin-top:6px"><input id="fixIn" placeholder="Address, cross streets, lat, long, or plus code" style="width:360px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px"> <button class="act" id="fixGo">Find &amp; set</button></div><div class="row" style="margin-top:8px"><button class="act" id="fixOk" style="background:#2563eb">✓ Accept pin as is</button> <button class="sec" id="fixNext">Skip ›</button> <span id="fixMsg" class="mut"></span></div><div class="tag" id="fixNow" style="margin-top:6px"></div></div>
+<div class="row" style="margin-top:6px"><input id="fixIn" placeholder="Address, cross streets, lat, long, or plus code" style="width:360px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px"> <button class="act" id="fixGo">🔍 Find</button></div><div class="row" style="margin-top:8px"><button class="act" id="fixOk" style="background:#1a9850">✓ Accept pin as is</button> <button class="sec" id="fixNext">Skip ›</button> <span id="fixMsg" class="mut"></span></div><div class="tag" id="fixNow" style="margin-top:6px"></div></div>
 <div class="filters" id="addrFilters"></div><div class="card" style="padding:0;max-height:60vh;overflow:auto"><table id="addrTbl"></table></div></section>
 
 <section id="build"><h2>Route Generator</h2>
@@ -340,11 +340,11 @@ const map = L.map("map").setView([51.04, -114.06], 10);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
 let layer = L.layerGroup().addTo(map);
 const dpLayer = L.layerGroup().addTo(map);
+let PENDING = null; const pvLayer = L.layerGroup().addTo(map); // preview pin for Find (not saved until Accept)
 const YARD = [50.9705, -113.96];
 map.on("click", e => {
   if (!selAddr) return;
-  GEO[selAddr] = Object.assign(GEO[selAddr] || {}, { lat: +e.latlng.lat.toFixed(6), lon: +e.latlng.lng.toFixed(6), conf: "Manual", how: "set by hand on map" });
-  saveGeo(); renderAddr(); drawAddr(); $("#fixMsg").textContent = "Pin set on map. Click Next when you're happy, or click again to adjust."; $("#fixNext").textContent = "Next ›";
+  setFix(e.latlng.lat, e.latlng.lng, "set by hand on map", null, true);
 });
 
 // steps
@@ -614,9 +614,9 @@ function renderAddr() {
   const vis = rows.filter(r => { const c = (GEO[r.raw] || {}).conf || "Failed"; return addrFilter === "all" || (addrFilter === "review" ? (c === "Check" || c === "Failed") : c === addrFilter); });
   $("#addrTbl").innerHTML = `<tr><th>Address in system</th><th>Cleaned</th><th>Status</th><th>How it was placed</th><th>Calls</th></tr>` + vis.map(r => { const g = GEO[r.raw] || { conf: "Failed" };
     return `<tr data-a="${esc(r.raw)}" style="cursor:pointer;${selAddr === r.raw ? "background:var(--sel)" : ""}"><td>${r.names.size ? `<b>${esc([...r.names].slice(0, 2).join(" · "))}${r.names.size > 2 ? ` +${r.names.size - 2} more` : ""}</b><br>` : ""}${esc(r.raw)}<div class="tag">${r.ids.size ? esc([...r.ids].slice(0, 3).join(", ")) + (r.ids.size > 3 ? ` +${r.ids.size - 3}` : "") + "<br>" : ""}${esc([r.postal, [...r.routes].join(", ")].filter(Boolean).join(" · "))}</div></td><td>${esc(cleanText(r.clean))}${g.suggest ? `<div class="tag">City record: ${esc(g.suggest)}</div>` : ""}${g.postcode ? `<div class="tag">Postal: ${esc(g.postcode)}</div>` : ""}</td><td><span class="chip ${esc(g.conf)}" style="white-space:nowrap">${GEO[r.raw] ? esc(g.conf) : "Not found yet"}</span>${g.lat != null && (g.conf === "Check" || g.conf === "Approx") ? `<br><button class="sec acc" data-acc="${esc(r.raw)}" style="margin-top:4px;padding:2px 8px;font-size:12px">✓ Accept</button>` : ""}</td><td class="tag">${esc(g.how || "")}${r.clean.note ? "<br>" + esc(r.clean.note) : ""}</td><td class="n">${r.n}</td></tr>`; }).join("");
-  $("#fixCard").style.display = selAddr ? "" : "none"; if (selAddr && $("#fixWho").dataset.raw !== selAddr) { $("#fixWho").dataset.raw = selAddr; $("#fixWho").textContent = selAddr; { const rr = addrRows().find(x => x.raw === selAddr); if (rr && rr.names.size) $("#fixWho").insertAdjacentText("afterbegin", [...rr.names].slice(0, 2).join(" · ") + " · "); } $("#fixIn").value = ""; $("#fixMsg").textContent = ""; $("#fixNext").textContent = "Skip ›"; }
+  $("#fixCard").style.display = selAddr ? "" : "none"; if (selAddr !== $("#fixWho").dataset.raw) clearPending(); if (selAddr && $("#fixWho").dataset.raw !== selAddr) { $("#fixWho").dataset.raw = selAddr; $("#fixWho").textContent = selAddr; { const rr = addrRows().find(x => x.raw === selAddr); if (rr && rr.names.size) $("#fixWho").insertAdjacentText("afterbegin", [...rr.names].slice(0, 2).join(" · ") + " · "); } $("#fixIn").value = ""; $("#fixMsg").textContent = ""; $("#fixNext").textContent = "Skip ›"; }
   $("#addrTbl").querySelectorAll("button[data-acc]").forEach(b => b.onclick = ev => { ev.stopPropagation(); acceptAddr(b.dataset.acc); });
-  if (selAddr) { const g = GEO[selAddr] || {}; $("#fixNow").textContent = g.lat != null ? "Current pin: " + (g.how || "") : "No pin yet: type a location or click the map."; $("#fixOk").disabled = g.lat == null; }
+  if (selAddr) { const g = GEO[selAddr] || {}; $("#fixNow").textContent = g.lat != null ? "Current pin: " + (g.how || "") : "No pin yet: type a location or click the map."; $("#fixOk").disabled = g.lat == null && !PENDING; }
   $("#addrTbl").querySelectorAll("tr[data-a]").forEach(tr => tr.onclick = () => { selAddr = tr.dataset.a; const g = GEO[selAddr]; if (g && g.lat) map.setView([g.lat, g.lon], 16); renderAddr(); drawAddr(); });
 }
 function drawAddr() {
@@ -682,10 +682,21 @@ function acceptAddr(a) {
   GEO[a] = Object.assign(g, { conf: "Manual", how: "accepted: " + (g.how || "").replace(/^accepted: /, "") });
   saveGeo(); if (a === selAddr) nextAddr(a); else { renderAddr(); drawAddr(); }
 }
-function setFix(lat, lon, how) {
+// Find shows a preview pin; nothing is saved until Accept is clicked
+function clearPending() { if (!PENDING) return; PENDING = null; pvLayer.clearLayers(); $("#fixOk").textContent = "✓ Accept pin as is"; const g = GEO[selAddr] || {}; $("#fixOk").disabled = g.lat == null; }
+function setFix(lat, lon, how, extra, keepZoom) {
   if (lat < 49.9 || lat > 52.2 || lon < -115.6 || lon > -112.3) { $("#fixMsg").textContent = "That spot is outside the service area. Check the numbers (longitude should be negative, about -114)."; return; }
-  GEO[selAddr] = Object.assign(GEO[selAddr] || {}, { lat: +lat.toFixed(6), lon: +lon.toFixed(6), conf: "Manual", how });
-  saveGeo(); map.setView([lat, lon], 17); renderAddr(); drawAddr(); $("#fixMsg").textContent = "Set: " + how + ". Moving to the next one…"; const was = selAddr; setTimeout(() => { if (selAddr === was) nextAddr(was); }, 1500);
+  PENDING = Object.assign({ raw: selAddr, lat: +lat.toFixed(6), lon: +lon.toFixed(6), how }, extra || {});
+  pvLayer.clearLayers();
+  const mk = L.marker([PENDING.lat, PENDING.lon], { draggable: true, zIndexOffset: 2000, icon: L.divIcon({ className: "", html: '<svg width="34" height="46" viewBox="0 0 34 46"><path d="M17 1C8.2 1 1 8 1 16.8 1 29 17 45 17 45s16-16 16-28.2C33 8 25.8 1 17 1z" fill="#0068b3" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="17" r="6" fill="#fff"/></svg>', iconSize: [34, 46], iconAnchor: [17, 45] }) }).addTo(pvLayer).bindTooltip("Found here. Drag to adjust, then click Accept.", { permanent: false });
+  mk.on("dragend", () => { const ll = mk.getLatLng(); PENDING.lat = +ll.lat.toFixed(6); PENDING.lon = +ll.lng.toFixed(6); PENDING.how = PENDING.how.replace(/ \(moved by hand\)$/, "") + " (moved by hand)"; });
+  if (keepZoom) map.panTo([lat, lon]); else map.setView([lat, lon], 17);
+  $("#fixOk").textContent = "✓ Accept this spot"; $("#fixOk").disabled = false; $("#fixMsg").textContent = "Found: " + how + ". Check the blue pin on the map, then click Accept (or drag the pin first).";
+}
+function acceptPending() {
+  const p = PENDING; if (!p || p.raw !== selAddr) return false;
+  GEO[selAddr] = Object.assign(GEO[selAddr] || {}, { lat: p.lat, lon: p.lon, conf: "Manual", how: p.how }, p.suggest ? { suggest: p.suggest } : {}, p.postcode ? { postcode: p.postcode } : {});
+  clearPending(); saveGeo(); nextAddr(selAddr); return true;
 }
 // Plus Codes (Open Location Code), decoded locally; short codes are taken as near Calgary
 const OLC = "23456789CFGHJMPQRVWX", OLC_RES = [20, 1, .05, .0025, .000125];
@@ -718,11 +729,10 @@ async function doFix() {
     const q = /calgary|alberta|\bab\b|airdrie|cochrane|okotoks|chestermere|county/i.test(t) ? t : t + ", Calgary, AB";
     const g = await googleLocate({ raw: q });
     if (!g) { $("#fixMsg").textContent = "Google couldn't find that. Try different wording, cross streets, or click the map."; return; }
-    setFix(g.lat, g.lon, "typed \"" + t + "\" → " + g.how.replace(/^Google: /, "Google: "));
-    if (GEO[selAddr]) { GEO[selAddr].suggest = g.suggest; GEO[selAddr].postcode = g.postcode; saveGeo(); renderAddr(); }
+    setFix(g.lat, g.lon, "typed \"" + t + "\" → " + g.how, { suggest: g.suggest, postcode: g.postcode });
   } catch (e) { $("#fixMsg").textContent = "Google error: " + e.message; }
 }
-$("#fixGo").onclick = doFix; $("#fixOk").onclick = () => selAddr && acceptAddr(selAddr); $("#fixNext").onclick = () => selAddr && nextAddr(selAddr); $("#fixIn").onkeydown = e => { if (e.key === "Enter") doFix(); };
+$("#fixGo").onclick = doFix; $("#fixOk").onclick = () => selAddr && (acceptPending() || acceptAddr(selAddr)); $("#fixNext").onclick = () => selAddr && nextAddr(selAddr); $("#fixIn").onkeydown = e => { if (e.key === "Enter") doFix(); };
 $("#gRecheck").onclick = async () => {
   if (!gKey()) { $("#geoMsg").textContent = "Save a Google key first."; return; }
   const all = $("#gAll").checked;
