@@ -71,7 +71,7 @@
       if (r.lat != null) G[r.raw_address] = Object.assign(G[r.raw_address] || {}, { lat: r.lat, lon: r.lon, conf: r.confidence, how: (G[r.raw_address] || {}).how || r.located_by, suggest: r.clean_address || (G[r.raw_address] || {}).suggest, postcode: r.postal_code || (G[r.raw_address] || {}).postcode, gq: r.google_checked_at ? String(r.google_checked_at).slice(0, 10) : (G[r.raw_address] || {}).gq });
       synced[r.raw_address] = key(G[r.raw_address]); }
     try { localStorage.setItem("ssGeoV1", JSON.stringify(G)); } catch (e) {}
-    APP.renderAddr(); APP.drawAddr();
+    if (APP.inheritFixes) APP.inheritFixes(); APP.renderAddr(); APP.drawAddr();
   }
   function geoChanged() { clearTimeout(syncTimer); syncTimer = setTimeout(pushSites, 1500); }
   async function pushSites(onlyRaw) {
