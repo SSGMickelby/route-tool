@@ -8,7 +8,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let me = null, role = null, siteIds = {}, synced = {}, importId = null, callIds = {}, syncTimer = null;
   const msg = t => $("#lgMsg").textContent = t;
-  const key = g => g ? [g.lat, g.lon, g.conf].join("|") : "";
+  const key = g => g ? [g.lat, g.lon, g.conf, g.gq || ""].join("|") : ""; // gq = date Google last looked at the address; saved even when the pin did not change
   const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
   const must = r => { if (r.error) throw new Error(r.error.message); return r.data; };
 
@@ -65,10 +65,10 @@
   // ---------- shared address pins ----------
   async function pullSites() {
     let from = 0; const all = [];
-    for (;;) { const d = must(await sb.from("sites").select("id,raw_address,clean_address,lat,lon,confidence,located_by,postal_code").range(from, from + 999)); all.push(...d); if (d.length < 1000) break; from += 1000; }
+    for (;;) { const d = must(await sb.from("sites").select("id,raw_address,clean_address,lat,lon,confidence,located_by,postal_code,google_checked_at").range(from, from + 999)); all.push(...d); if (d.length < 1000) break; from += 1000; }
     const G = APP.GEO;
     for (const r of all) { siteIds[r.raw_address] = r.id;
-      if (r.lat != null) G[r.raw_address] = Object.assign(G[r.raw_address] || {}, { lat: r.lat, lon: r.lon, conf: r.confidence, how: (G[r.raw_address] || {}).how || r.located_by, suggest: r.clean_address || (G[r.raw_address] || {}).suggest, postcode: r.postal_code || (G[r.raw_address] || {}).postcode });
+      if (r.lat != null) G[r.raw_address] = Object.assign(G[r.raw_address] || {}, { lat: r.lat, lon: r.lon, conf: r.confidence, how: (G[r.raw_address] || {}).how || r.located_by, suggest: r.clean_address || (G[r.raw_address] || {}).suggest, postcode: r.postal_code || (G[r.raw_address] || {}).postcode, gq: r.google_checked_at ? String(r.google_checked_at).slice(0, 10) : (G[r.raw_address] || {}).gq });
       synced[r.raw_address] = key(G[r.raw_address]); }
     try { localStorage.setItem("ssGeoV1", JSON.stringify(G)); } catch (e) {}
     APP.renderAddr(); APP.drawAddr();
@@ -77,7 +77,7 @@
   async function pushSites(onlyRaw) {
     if (!me) return; const G = APP.GEO; const raws = onlyRaw || [...new Set(APP.STOPS.map(s => s.address))];
     const rows = raws.filter(r => G[r] && G[r].lat != null && synced[r] !== key(G[r]) || !siteIds[r]).map(r => { const g = G[r] || {};
-      return { raw_address: r, clean_address: g.suggest || null, lat: g.lat ?? null, lon: g.lon ?? null, confidence: g.conf || null, located_by: g.source || (g.conf === "Manual" ? "manual" : (g.how || "").slice(0, 120)), postal_code: g.postcode || null, updated_by: me.id, updated_at: new Date().toISOString() }; });
+      return { raw_address: r, clean_address: g.suggest || null, lat: g.lat ?? null, lon: g.lon ?? null, confidence: g.conf || null, located_by: (g.how || g.source || (g.conf === "Manual" ? "manual" : "")).slice(0, 200), google_checked_at: g.gq || null, postal_code: g.postcode || null, updated_by: me.id, updated_at: new Date().toISOString() }; });
     for (const part of chunk(rows, 500)) {
       const d = must(await sb.from("sites").upsert(part, { onConflict: "raw_address" }).select("id,raw_address"));
       d.forEach(x => { siteIds[x.raw_address] = x.id; synced[x.raw_address] = key(G[x.raw_address]); });

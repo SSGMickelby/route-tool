@@ -143,7 +143,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261210021520";
+  const BUILD = "20261210024440";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -1108,7 +1108,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let me = null, role = null, siteIds = {}, synced = {}, importId = null, callIds = {}, syncTimer = null;
   const msg = t => $("#lgMsg").textContent = t;
-  const key = g => g ? [g.lat, g.lon, g.conf].join("|") : "";
+  const key = g => g ? [g.lat, g.lon, g.conf, g.gq || ""].join("|") : ""; // gq = date Google last looked at the address; saved even when the pin did not change
   const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
   const must = r => { if (r.error) throw new Error(r.error.message); return r.data; };
 
@@ -1165,10 +1165,10 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
   // ---------- shared address pins ----------
   async function pullSites() {
     let from = 0; const all = [];
-    for (;;) { const d = must(await sb.from("sites").select("id,raw_address,clean_address,lat,lon,confidence,located_by,postal_code").range(from, from + 999)); all.push(...d); if (d.length < 1000) break; from += 1000; }
+    for (;;) { const d = must(await sb.from("sites").select("id,raw_address,clean_address,lat,lon,confidence,located_by,postal_code,google_checked_at").range(from, from + 999)); all.push(...d); if (d.length < 1000) break; from += 1000; }
     const G = APP.GEO;
     for (const r of all) { siteIds[r.raw_address] = r.id;
-      if (r.lat != null) G[r.raw_address] = Object.assign(G[r.raw_address] || {}, { lat: r.lat, lon: r.lon, conf: r.confidence, how: (G[r.raw_address] || {}).how || r.located_by, suggest: r.clean_address || (G[r.raw_address] || {}).suggest, postcode: r.postal_code || (G[r.raw_address] || {}).postcode });
+      if (r.lat != null) G[r.raw_address] = Object.assign(G[r.raw_address] || {}, { lat: r.lat, lon: r.lon, conf: r.confidence, how: (G[r.raw_address] || {}).how || r.located_by, suggest: r.clean_address || (G[r.raw_address] || {}).suggest, postcode: r.postal_code || (G[r.raw_address] || {}).postcode, gq: r.google_checked_at ? String(r.google_checked_at).slice(0, 10) : (G[r.raw_address] || {}).gq });
       synced[r.raw_address] = key(G[r.raw_address]); }
     try { localStorage.setItem("ssGeoV1", JSON.stringify(G)); } catch (e) {}
     APP.renderAddr(); APP.drawAddr();
@@ -1177,7 +1177,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
   async function pushSites(onlyRaw) {
     if (!me) return; const G = APP.GEO; const raws = onlyRaw || [...new Set(APP.STOPS.map(s => s.address))];
     const rows = raws.filter(r => G[r] && G[r].lat != null && synced[r] !== key(G[r]) || !siteIds[r]).map(r => { const g = G[r] || {};
-      return { raw_address: r, clean_address: g.suggest || null, lat: g.lat ?? null, lon: g.lon ?? null, confidence: g.conf || null, located_by: g.source || (g.conf === "Manual" ? "manual" : (g.how || "").slice(0, 120)), postal_code: g.postcode || null, updated_by: me.id, updated_at: new Date().toISOString() }; });
+      return { raw_address: r, clean_address: g.suggest || null, lat: g.lat ?? null, lon: g.lon ?? null, confidence: g.conf || null, located_by: (g.how || g.source || (g.conf === "Manual" ? "manual" : "")).slice(0, 200), google_checked_at: g.gq || null, postal_code: g.postcode || null, updated_by: me.id, updated_at: new Date().toISOString() }; });
     for (const part of chunk(rows, 500)) {
       const d = must(await sb.from("sites").upsert(part, { onConflict: "raw_address" }).select("id,raw_address"));
       d.forEach(x => { siteIds[x.raw_address] = x.id; synced[x.raw_address] = key(G[x.raw_address]); });
@@ -1711,7 +1711,7 @@ function divTexts(d) {
     : fe ? "Drag in the Route Detail Report for every front end run, all days at once (1CA1.txt … 7SS1.txt: CA = waste trucks, SS = cardboard and recycling). You can also pick up an earlier upload below."
     : "Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.";
   $("#dropHint").textContent = pr ? "one .txt per route, e.g. 1CB1.txt" : fe ? "one .txt per run, e.g. 1CA1.txt (34 files for Calgary)" : "one .txt per route, e.g. 1CNE.txt";
-  $("#addrLead").innerHTML = fe ? "Every bin location starts with a pin and a status from the first pass (City of Calgary parcels, the federal geocoder and a rural road grid). Start with <b>Needs review</b>: the weakest pins are listed first. Click a row to see its pin, then <b>Accept</b> it, click the map where it really is, re-type the address, or press <b>Re-check with Google</b> to run the uncertain ones through Google Maps. <b>How it was placed</b> tells you where each pin came from. The front end Route Generator comes next, once the pins are signed off."
+  $("#addrLead").innerHTML = fe ? "Every bin location starts with a pin and a status from the first pass (City of Calgary parcels, the federal geocoder and a rural road grid). Start with <b>Needs review</b>: the weakest pins are listed first. Click a row to see its pin, then <b>Accept</b> it, click the map where it really is, re-type the address, or press <b>Re-check with Google</b> to run the uncertain ones through Google Maps, weakest first (the key allows 1,000 lookups a day; press it again later and it carries on where it stopped). <b>How it was placed</b> tells you where each pin came from. The front end Route Generator comes next, once the pins are signed off."
     : "Every address needs a pin on the map. Rows marked <b>Check</b> or <b>Failed</b> need a look: click one, then accept the pin or fix it.";
 }
 function resetData() { STOPS = []; LEFT_OUT = []; RESULT = null; HIST = null; REVIEW = null; selRun = new Set(); layer.clearLayers();
@@ -1943,9 +1943,12 @@ function drawAddr() {
 $("#geoBtn").onclick = async () => {
   const todo = addrRows().filter(r => !GEO[r.raw] || GEO[r.raw].lat == null); let i = 0;
   $("#geoBtn").disabled = true;
-  for (const r of todo) { $("#geoMsg").textContent = `Looking up ${++i} of ${todo.length}: ${r.raw}`; $("#prog").style.display = "block", $("#prog div").style.width = (100 * i / todo.length) + "%";
-    GEO[r.raw] = await locate(r.clean); saveGeo(); }
-  $("#geoMsg").textContent = todo.length ? "Done." : "All addresses already have a location."; $("#geoBtn").disabled = false; renderAddr(); drawAddr();
+  try {
+    for (const r of todo) { $("#geoMsg").textContent = `Looking up ${++i} of ${todo.length}: ${r.raw}`; $("#prog").style.display = "block", $("#prog div").style.width = (100 * i / todo.length) + "%";
+      GEO[r.raw] = await locate(r.clean); saveGeo(); }
+    $("#geoMsg").textContent = todo.length ? "Done." : "All addresses already have a location.";
+  } catch (e) { if (gQuotaHit(e)) $("#geoMsg").innerHTML = gQuotaMsg(i - 1, todo.length); else $("#geoMsg").textContent = "Error: " + e.message; }
+  $("#geoBtn").disabled = false; renderAddr(); drawAddr();
 };
 // ---- Google Maps geocoding (browser Maps JavaScript API, key kept in localStorage only)
 let gGeocoder = null;
@@ -1982,6 +1985,19 @@ async function googleLocate(c) {
   const conf = x.partial_match ? "Check" : lt === "ROOFTOP" ? "Good" : lt === "RANGE_INTERPOLATED" ? "Approx" : (c.kind === "x" && x.types.includes("intersection")) ? "Good" : "Check";
   return { lat, lon, conf, postcode: pc, how: "Google: " + x.formatted_address + " (" + lt.toLowerCase().replace(/_/g, " ") + (x.partial_match ? ", partial match" : "") + ")", suggest: x.formatted_address, source: "google" };
 }
+// Google's OVER_QUERY_LIMIT covers both a short burst and the key's daily cap (1,000 lookups): back off and retry a few times, then treat it as the daily cap
+const gQuotaHit = e => /OVER_QUERY_LIMIT/.test((e && (e.code || e.message)) || "");
+const G_QUOTA_LINK = "https://console.cloud.google.com/apis/api/geocoding-backend.googleapis.com/quotas?project=uper-save-routes";
+async function gLocate(c) {
+  const waits = [2000, 5000, 15000, 30000];
+  for (let a = 0; ; a++) {
+    try { return await googleLocate(c); }
+    catch (e) { if (!gQuotaHit(e) || a >= waits.length) throw e;
+      $("#geoMsg").textContent = `Google is throttling: waiting ${waits[a] / 1000} seconds before trying again…`; await new Promise(z => setTimeout(z, waits[a])); }
+  }
+}
+const gQuotaMsg = (done, total) => `Google stopped after ${done} of ${total}: this key's daily limit (1,000 lookups) is used up. Everything checked so far is saved. Press Re-check with Google again after the limit resets (midnight Pacific, 1 AM Calgary) and it carries on where it stopped, or raise the limit in <a href="${G_QUOTA_LINK}" target="_blank" rel="noopener">Google Cloud › Geocoding quotas</a> and press it again now.`;
+let gStop = false;
 const rank = { Good: 3, Manual: 4, Approx: 2, Check: 1, Failed: 0 };
 function reviewList() { return addrRows().filter(r => { const c = (GEO[r.raw] || {}).conf || "Failed"; return c === "Check" || c === "Failed"; }); }
 function nextAddr(from) {
@@ -2041,25 +2057,33 @@ async function doFix() {
   $("#fixMsg").textContent = "Looking up…";
   try {
     const q = /calgary|edmonton|alberta|\bab\b|airdrie|cochrane|okotoks|chestermere|county|albert|sherwood|spruce|leduc|nisku|beaumont|saskatchewan|acheson|stony/i.test(t) ? t : t + ", " + BR().city + ", AB";
-    const g = await googleLocate({ raw: q });
+    const g = await gLocate({ raw: q });
     if (!g) { $("#fixMsg").textContent = "Google couldn't find that. Try different wording, cross streets, or click the map."; return; }
     setFix(g.lat, g.lon, "typed \"" + t + "\" → " + g.how, { suggest: g.suggest, postcode: g.postcode });
-  } catch (e) { $("#fixMsg").textContent = "Google error: " + e.message; }
+  } catch (e) { $("#fixMsg").textContent = gQuotaHit(e) ? "Google's daily limit for this key is used up until midnight Pacific. Type lat, long, click the map, or try again tomorrow." : "Google error: " + e.message; }
 }
 $("#fixGo").onclick = doFix; $("#fixOk").onclick = () => selAddr && (acceptPending() || acceptAddr(selAddr)); $("#fixNext").onclick = () => selAddr && nextAddr(selAddr); $("#fixIn").onkeydown = e => { if (e.key === "Enter") doFix(); };
 $("#gRecheck").onclick = async () => {
+  const btn = $("#gRecheck"); if (btn.dataset.running) { gStop = true; btn.textContent = "Stopping…"; return; } // second click = stop after the current lookup
   if (!gKey()) { $("#geoMsg").textContent = "Save a Google key first."; return; }
   const all = $("#gAll").checked;
-  const todo = addrRows().filter(r => { const g = GEO[r.raw]; return all ? !(g && g.conf === "Manual") : !g || g.conf === "Check" || g.conf === "Failed" || g.conf === "Approx"; });
-  $("#gRecheck").disabled = true; let i = 0, better = 0;
+  // weakest pins first (none, Failed, Check, then Approx); pins Google has already looked at are skipped unless "Include all addresses" is on
+  const rk = r => { const g = GEO[r.raw]; return g && g.lat != null ? rank[g.conf] : -1; };
+  const todo = addrRows().filter(r => { const g = GEO[r.raw]; return all ? !(g && g.conf === "Manual") : (!g || g.lat == null || g.conf === "Check" || g.conf === "Failed" || g.conf === "Approx") && !(g && g.gq); }).sort((a, b) => rk(a) - rk(b));
+  if (!todo.length) { $("#geoMsg").textContent = all ? "Nothing to re-check." : "Google has already looked at every uncertain pin. Tick Include all addresses to run them again."; return; }
+  btn.dataset.running = "1"; btn.textContent = "Stop"; gStop = false; let i = 0, better = 0, same = 0; const today = new Date().toISOString().slice(0, 10);
   try {
-    for (const r of todo) { $("#geoMsg").textContent = `Google ${++i} of ${todo.length}: ${r.raw}`; $("#prog").style.display = "block", $("#prog div").style.width = (100 * i / todo.length) + "%";
-      const g = await googleLocate(r.clean); const old = GEO[r.raw];
-      if (g && (!old || old.lat == null || rank[g.conf] > rank[old.conf] || (all && rank[g.conf] >= rank[old.conf]))) { if (old && old.lat != null) g.prev = [old.lat, old.lon, old.conf]; GEO[r.raw] = g; better++; saveGeo(); }
-      await new Promise(z => setTimeout(z, 60)); }
-    $("#geoMsg").textContent = `Done. Google improved ${better} of ${todo.length}.`;
-  } catch (e) { $("#geoMsg").textContent = "Google error: " + e.message; }
-  $("#gRecheck").disabled = false; renderAddr(); drawAddr();
+    for (const r of todo) { if (gStop) break;
+      $("#geoMsg").textContent = `Google ${++i} of ${todo.length}: ${r.raw}`; $("#prog").style.display = "block", $("#prog div").style.width = (100 * i / todo.length) + "%";
+      const g = await gLocate(r.clean); const old = GEO[r.raw];
+      if (g && (!old || old.lat == null || rank[g.conf] > rank[old.conf] || (all && rank[g.conf] >= rank[old.conf]))) { if (old && old.lat != null) g.prev = [old.lat, old.lon, old.conf]; g.gq = today; GEO[r.raw] = g; better++; }
+      else { same++; const note = "Google re-check " + today + ": " + (g ? g.how.replace(/^Google: /, "") + ", not better" : "nothing found");
+        if (old) { old.gq = today; old.how = (old.how || "").replace(/ · Google re-check.*$/, "") + " · " + note; } else GEO[r.raw] = { conf: "Failed", gq: today, how: note }; }
+      saveGeo();
+      await new Promise(z => setTimeout(z, 250)); }
+    $("#geoMsg").textContent = gStop ? `Stopped after ${i} of ${todo.length}. Google improved ${better}; everything so far is saved.` : `Done. Google improved ${better} of ${todo.length}; ${same} it could not place better (still listed for review).`;
+  } catch (e) { if (gQuotaHit(e)) $("#geoMsg").innerHTML = gQuotaMsg(i - 1, todo.length); else $("#geoMsg").textContent = "Google error: " + e.message; }
+  delete btn.dataset.running; btn.textContent = "Re-check with Google"; gStop = false; renderAddr(); drawAddr();
 };
 async function locate(c) {
   if (c.kind === "street" && c.city === "Calgary" && c.number) {
@@ -2067,7 +2091,7 @@ async function locate(c) {
     if (p && p.found) { const off = Math.abs(p.nearestNo - parseInt(c.number, 10));
       if (p.exact || off <= 60) return { lat: p.lat, lon: p.lon, conf: p.exact ? "Good" : "Approx", how: (p.exact ? "City of Calgary parcel " : "nearest City parcel (" + off + " numbers away) ") + p.address + (p.street.how !== "exact" ? " (" + p.street.how + ")" : ""), suggest: p.address }; }
   }
-  if (gKey()) { const g = await googleLocate(c).catch(() => null); if (g && g.conf !== "Check") return g; const o = await RouteGeo.geocode(c); return g && (!o || rank[g.conf] >= rank[o.conf]) ? g : o; }
+  if (gKey()) { const g = await gLocate(c).catch(e => { if (gQuotaHit(e)) throw e; return null; }); if (g && g.conf !== "Check") return g; const o = await RouteGeo.geocode(c); return g && (!o || rank[g.conf] >= rank[o.conf]) ? g : o; }
   return RouteGeo.geocode(c);
 }
 
