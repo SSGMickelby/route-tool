@@ -85,7 +85,7 @@ header .gearmenu button.gm-i{display:flex;width:100%;align-items:center;gap:6px;
 body.driver #home,body.driver #homeMenu{display:none!important}
 @media (max-width:640px){header{gap:10px;padding:10px 12px}.tile::after{width:90px;bottom:10px;right:-24px}.tile{grid-template-columns:72px minmax(0,1fr) 18px;gap:14px;padding:14px}.tile .ico{width:72px;height:72px;border-radius:14px}.tile .ico svg{width:52px;height:52px}.tile .tt b{font-size:20px}.tile{row-gap:6px}.tile .ico{grid-row:1/3}.tile .tt{grid-column:2;grid-row:1}.tile .chip{grid-column:2;grid-row:2;justify-self:start;font-size:10px;padding:3px 8px}.tile .arr{grid-column:3;grid-row:1/3}#home .hero h2{font-size:24px}#home .hero svg{width:56px;height:56px}}
 
-.stepbar{display:none;align-items:center;gap:4px;background:var(--card);border-bottom:1px solid var(--line);padding:0 20px;height:64px;overflow-x:auto;box-shadow:0 2px 8px rgba(16,24,40,.05)}body[data-div=toilet]:not(.home):not(.driver) .stepbar,body[data-div=propane]:not(.home):not(.driver) .stepbar{display:flex}body[data-div=toilet]:not(.home) main,body[data-div=propane]:not(.home) main{height:calc(100vh - 136px)}
+.stepbar{display:none;align-items:center;gap:4px;background:var(--card);border-bottom:1px solid var(--line);padding:0 20px;height:64px;overflow-x:auto;box-shadow:0 2px 8px rgba(16,24,40,.05)}body[data-div=toilet]:not(.home):not(.driver) .stepbar,body[data-div=propane]:not(.home):not(.driver) .stepbar,body[data-div=frontend]:not(.home):not(.driver) .stepbar{display:flex}body[data-div=toilet]:not(.home) main,body[data-div=propane]:not(.home) main,body[data-div=frontend]:not(.home) main{height:calc(100vh - 136px)}
 .stepbar button{flex:none;display:flex;align-items:center;gap:10px;background:none;border:0;font:inherit;color:var(--mut);cursor:pointer;padding:7px 12px 7px 7px;border-radius:30px;white-space:nowrap;transition:background .15s}.stepbar button:hover{background:var(--hover)}
 .stepbar .n{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:800;font-size:14px;background:var(--card);color:var(--mut);transition:all .2s}.stepbar .l{font-weight:700;font-size:14px}
 .stepbar .sep{flex:1 1 20px;min-width:14px;height:3px;background:var(--line);border-radius:2px}.stepbar .sep.done{background:var(--good)}
@@ -143,7 +143,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261209233250";
+  const BUILD = "20261210021520";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -201,7 +201,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 <div class="mkbar" id="mkbar"><button id="mkChange" class="mkchange">‹ Change market</button><span id="mkName"></span></div>
 <div class="dpHome"><button data-s="dispatch" class="dpbtn"><span class="dot"></span><b>Live dispatch board</b><small>See how today's trucks are progressing</small><span class="arr">›</span></button></div>
 <div class="tiles">
-<button class="tile" data-div="frontend"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><path d="M6 8h18l-2 11H8z"/><rect x="5" y="6" width="20" height="3" rx="1.5"/><path d="M24 14l10 0 0 3-8 0z"/><rect x="30" y="14" width="4" height="12"/><path d="M5 30h15v18H5z" opacity=".95"/><rect x="22" y="24" width="38" height="24" rx="2"/><rect x="2" y="44" width="60" height="5" rx="2"/></g><path d="M8 33h9v7H8z" fill="#0068b3"/><path d="M24 36h34" stroke="#ce343c" stroke-width="3"/><g fill="#fff" stroke="#0068b3" stroke-width="3"><circle cx="14" cy="51" r="6"/><circle cx="44" cy="51" r="6"/><circle cx="54" cy="51" r="6"/></g></svg></span><span class="tt"><b>Front End Routing</b><small>Commercial bins · front-load trucks</small></span><span class="chip soon">Coming soon</span><span class="arr">›</span></button>
+<button class="tile" data-div="frontend"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><path d="M6 8h18l-2 11H8z"/><rect x="5" y="6" width="20" height="3" rx="1.5"/><path d="M24 14l10 0 0 3-8 0z"/><rect x="30" y="14" width="4" height="12"/><path d="M5 30h15v18H5z" opacity=".95"/><rect x="22" y="24" width="38" height="24" rx="2"/><rect x="2" y="44" width="60" height="5" rx="2"/></g><path d="M8 33h9v7H8z" fill="#0068b3"/><path d="M24 36h34" stroke="#ce343c" stroke-width="3"/><g fill="#fff" stroke="#0068b3" stroke-width="3"><circle cx="14" cy="51" r="6"/><circle cx="44" cy="51" r="6"/><circle cx="54" cy="51" r="6"/></g></svg></span><span class="tt"><b>Front End Routing</b><small>Commercial bins · front-load trucks</small></span><span class="chip ready">First version</span><span class="arr">›</span></button>
 <button class="tile" data-div="rearload"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><path d="M4 22l8-6h30v32H4z"/><path d="M42 26h10l8 10v12H42z"/><rect x="2" y="44" width="60" height="5" rx="2"/></g><path d="M47 29h4l5 7h-9z" fill="#0068b3"/><path d="M6 40l6-9h8l-4 9z" fill="#0068b3"/><path d="M14 34h26" stroke="#ce343c" stroke-width="3"/><g fill="#fff" stroke="#0068b3" stroke-width="3"><circle cx="14" cy="51" r="6"/><circle cx="26" cy="51" r="6"/><circle cx="52" cy="51" r="6"/></g></svg></span><span class="tt"><b>Rear Load Routing</b><small>Carts and bags · rear-load trucks</small></span><span class="chip soon">Coming soon</span><span class="arr">›</span></button>
 <button class="tile" data-div="toilet"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><rect x="14" y="4" width="36" height="8" rx="4"/><rect x="17" y="12" width="30" height="46" rx="2"/><rect x="13" y="56" width="38" height="4" rx="2"/></g><rect x="21" y="16" width="22" height="38" rx="1.5" fill="none" stroke="#0068b3" stroke-width="2.5"/><path d="M28 22a4 4 0 1 0 6 3.5 3.2 3.2 0 1 1-6-3.5z" fill="#0068b3"/><rect x="37" y="33" width="3" height="8" rx="1.5" fill="#ce343c"/><rect x="42" y="0" width="4" height="6" fill="#fff"/></svg></span><span class="tt"><b>Toilet Routing</b><small>Portable toilets · service runs</small></span><span class="chip ready">Ready</span><span class="arr">›</span></button>
 <button class="tile" data-div="propane"><span class="ico"><svg viewBox="0 0 64 64" class="tico"><g fill="#fff"><path d="M22 4h20v11H22z"/><rect x="14" y="13" width="36" height="44" rx="14"/><rect x="18" y="55" width="28" height="6" rx="2"/></g><rect x="27" y="7" width="10" height="5" rx="2" fill="#0068b3"/><rect x="14" y="27" width="36" height="3" fill="#0068b3"/><rect x="14" y="41" width="36" height="3" fill="#0068b3"/><path d="M32 31.5c3 3.6 4.5 6 4.5 7.6a4.5 4.5 0 0 1-9 0c0-1.6 1.5-4 4.5-7.6z" fill="#ce343c" transform="translate(0,-1)"/></svg></span><span class="tt"><b>Propane Routing</b><small>Bulk delivery · tanks and cylinders filled on site</small></span><span class="chip ready">First version</span><span class="arr">›</span></button>
@@ -215,7 +215,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 <p class="mut lead">Check how often each site gets propane, using the service history you uploaded. Pick a new frequency where it makes sense, then press <b>Apply</b>. The Route Generator uses what you apply here.</p>
 <div id="revBody"><div class="card"><span class="mut">Upload the Propane Service Report (.xlsx) on the Upload step to see suggestions.</span></div></div></section>
 <section id="addr"><h2>Confirm Addresses</h2>
-<p class="mut lead">Every address needs a pin on the map. Rows marked <b>Check</b> or <b>Failed</b> need a look: click one, then accept the pin or fix it.</p>
+<p class="mut lead" id="addrLead">Every address needs a pin on the map. Rows marked <b>Check</b> or <b>Failed</b> need a look: click one, then accept the pin or fix it.</p>
 <div class="card addrbar">
 <div class="ab-head"><div><b>Locate addresses</b><span class="mut">City of Calgary parcels, Google Maps and OpenStreetMap</span></div><button class="gpill" id="gStatus" data-s="gmaps" title="Google Maps settings"></button></div>
 <div class="ab-actions"><button class="act" id="geoBtn">📍 Find missing locations</button>
@@ -332,6 +332,9 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
   const FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "postal",
     "owns", "serial", "toilet_type", "freq", "freq_days", "start", "next_service"];
   const P_FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "serial", "freq", "freq_days", "start", "next_service"];
+  // front end bins (dir111): bin type (Std / Crd), bin size in yards and a price code in place of a toilet type
+  const FE_FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "postal",
+    "owns", "serial", "bin_type", "bin_size", "freq", "freq_days", "price_code", "start", "next_service"];
   const YARD = { label: "Yard - 6025 90 Ave SE", lat: 50.9705, lon: -113.9600 }; // refined by geocoder
 
   /* ---------------- parsing ---------------- */
@@ -344,8 +347,9 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
         spans = []; const re = /-+/g; let m;
         while ((m = re.exec(ln))) spans.push([m.index, m.index + m[0].length]);
         addrCol = spans[6][0];
-        // toilets (trr111) have 15 data columns; propane (psr401) has 12: no postal, owns or toilet type
-        fields = spans.length - 7 === P_FIELDS.length ? P_FIELDS : FIELDS;
+        // toilets (trr111) have 15 data columns; propane (psr401) has 12: no postal, owns or toilet type; front end (dir111) has 17
+        const nCols = spans.length - 7;
+        fields = nCols === P_FIELDS.length ? P_FIELDS : nCols === FE_FIELDS.length ? FE_FIELDS : FIELDS;
         continue;
       }
       if (!spans) continue;
@@ -353,6 +357,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
         const rec = {};
         fields.forEach((k, i) => { rec[k] = (ln.slice(spans[i][0], spans[i][1]) || "").trim(); });
         if (fields === P_FIELDS) { rec.postal = rec.postal || ""; rec.toilet_type = ""; rec.owns = ""; rec.division = "propane"; }
+        if (fields === FE_FIELDS) { rec.toilet_type = ""; rec.bin_size = parseFloat(rec.bin_size) || null; rec.division = "frontend"; }
         rec.days = [];
         const d0 = spans.length - 7;
         for (let d = 0; d < 7; d++) {
@@ -1185,7 +1190,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
     await pushSites();
     const imp = must(await sb.from("imports").insert({ division: APP.DIV || "toilet", branch: APP.BRANCH, label: new Date().toLocaleString(), file_names: [...files].map(f => f.name), call_count: S.length, created_by: me.id }).select("id").single());
     importId = imp.id; callIds = {};
-    const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service, postal: s.postal || null, owns: s.owns || null, freq_days: s.freq_days || null, start_date: s.start || null, file_name: s.file || null }));
+    const rows = S.map(s => ({ import_id: importId, site_id: siteIds[s.address] || null, orig_route: s.route, orig_seq: +s.seq || null, orig_day: s.route_day, customer_no: s.customer, loc_no: s.loc_no, name: s.name, description: s.description, raw_address: s.address, freq: s.freq, service_days: s.days, notes: s.notes, toilet_type: s.toilet_type, serial: s.serial, next_service: s.next_service, postal: s.postal || null, owns: s.owns || null, freq_days: s.freq_days || null, start_date: s.start || null, bin_type: s.bin_type || null, bin_size: s.bin_size || null, price_code: s.price_code || null, file_name: s.file || null }));
     let k = 0;
     for (const part of chunk(rows, 500)) { const d = must(await sb.from("calls").insert(part).select("id")); d.forEach(x => { S[k]._callId = x.id; callIds[S[k++].id] = x.id; }); }
     listImports().catch(() => {});
@@ -1209,6 +1214,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
       const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
       const stops = rows.map(r => ({ route: r.orig_route, seq: r.orig_seq, customer: r.customer_no || "", loc_no: r.loc_no || "", name: r.name || "", description: r.description || "", address: r.raw_address || "", postal: r.postal || "",
         owns: r.owns || "", serial: r.serial || "", toilet_type: r.toilet_type || "", freq: r.freq || "", freq_days: r.freq_days || "", start: r.start_date || "", next_service: r.next_service || "",
+        bin_type: r.bin_type || "", bin_size: r.bin_size != null ? +r.bin_size : null, price_code: r.price_code || "",
         days: r.service_days || [], notes: r.notes || "", file: r.file_name || "", route_day: r.orig_day || DAYS[parseInt(r.orig_route[0], 10) % 7], area: r.orig_route.slice(1) }));
       rows.forEach((r, k) => { stops[k]._callId = r.id; });
       APP.setStops(stops); // drops the yard toilets and renumbers, so map ids from the stops themselves
@@ -1647,7 +1653,8 @@ map.on("click", e => {
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-s]"); if (!b) return; document.body.classList.remove("home"); show(b.dataset.s); closeGear(); });
 let STEP_ORDER = ["load", "addr", "build", "out", "plans"];
 const STEP_LABEL = { load: "Upload Routes", review: "Customer Review", addr: "Confirm Addresses", build: "Route Generator", out: "Proposed Routes", plans: "Create &amp; Save" };
-const STEPS_BY_DIV = { toilet: ["load", "addr", "build", "out", "plans"], propane: ["load", "addr", "build", "out", "plans"] }; // Customer Review step parked (Andrew, Dec 9): route calls as they are
+const STEPS_BY_DIV = { toilet: ["load", "addr", "build", "out", "plans"], propane: ["load", "addr", "build", "out", "plans"], // Customer Review step parked (Andrew, Dec 9): route calls as they are
+  frontend: ["load", "addr"] }; // front end: upload + address review first (Andrew reviews every pin himself, Dec 10); the run generator follows once the pins are signed off
 function renderNav(d) { // step bar under the banner + Back / Next buttons at the end of each step
   STEP_ORDER = STEPS_BY_DIV[d] || STEPS_BY_DIV.toilet;
   $("#stepbar").innerHTML = STEP_ORDER.map((k, i) => `<button data-s="${k}"><span class="n">${i + 1}</span><span class="l">${STEP_LABEL[k]}</span></button>`).join('<i class="sep"></i>');
@@ -1655,7 +1662,7 @@ function renderNav(d) { // step bar under the banner + Back / Next buttons at th
     nb.innerHTML = (i ? `<button class="bk" data-s="${STEP_ORDER[i - 1]}">‹ Back</button>` : "<span></span>") + (i < STEP_ORDER.length - 1 ? `<button class="nx" data-s="${STEP_ORDER[i + 1]}">Next: ${STEP_LABEL[STEP_ORDER[i + 1]]} ›</button>` : ""); });
 }
 let DIV = "";
-// four divisions, chosen on the home screen: toilets (built); front end, rear load and propane (to be designed with Andrew)
+// four divisions, chosen on the home screen: toilets and propane (built); front end (upload + addresses so far); rear load (to be designed with Andrew)
 const DIVS = { frontend: "Front End Routing", rearload: "Rear Load Routing", toilet: "Toilet Routing", propane: "Propane Routing" };
 function goHome() {
   if (document.body.classList.contains("driver")) return; document.body.dataset.div = "";
@@ -1674,7 +1681,7 @@ function setAllowed(list) {
 function setDiv(d) {
   if (!DIVS[d] || (ALLOWED && !ALLOWED.includes(d))) return goHome(); sessionStorage.setItem("ssDiv", d); document.body.classList.remove("home"); document.body.dataset.div = d;
   document.querySelector("header h1").lastChild.textContent = DIVS[d];
-  if (d === "toilet" || d === "propane") {
+  if (STEPS_BY_DIV[d]) {
     const switched = DIV !== d; DIV = d; renderNav(d); divTexts(d);
     if (switched) { if (STOPS.length || HIST) resetData(); loadBuild(d); if (window.Cloud && Cloud.listImports) Cloud.listImports().catch(() => {}); }
     const cur = switched ? "load" : ((document.querySelector(".stepbar button.on") || {}).dataset?.s || "load"); show(cur); setTimeout(() => map.invalidateSize(), 50); return; }
@@ -1699,10 +1706,13 @@ function show(s) { document.body.dataset.step = s; if (s !== "dispatch") dpLayer
 
 // division-specific wording on the upload step, and a clean slate when switching division
 function divTexts(d) {
-  const pr = d === "propane";
+  const pr = d === "propane", fe = d === "frontend";
   $("#loadLead").innerHTML = pr ? "Drag in the Route Detail Report for each propane route (1CB1.txt … 5CB1.txt). You can also pick up an earlier upload below."
+    : fe ? "Drag in the Route Detail Report for every front end run, all days at once (1CA1.txt … 7SS1.txt: CA = waste trucks, SS = cardboard and recycling). You can also pick up an earlier upload below."
     : "Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.";
-  $("#dropHint").textContent = pr ? "one .txt per route, e.g. 1CB1.txt" : "one .txt per route, e.g. 1CNE.txt";
+  $("#dropHint").textContent = pr ? "one .txt per route, e.g. 1CB1.txt" : fe ? "one .txt per run, e.g. 1CA1.txt (34 files for Calgary)" : "one .txt per route, e.g. 1CNE.txt";
+  $("#addrLead").innerHTML = fe ? "Every bin location starts with a pin and a status from the first pass (City of Calgary parcels, the federal geocoder and a rural road grid). Start with <b>Needs review</b>: the weakest pins are listed first. Click a row to see its pin, then <b>Accept</b> it, click the map where it really is, re-type the address, or press <b>Re-check with Google</b> to run the uncertain ones through Google Maps. <b>How it was placed</b> tells you where each pin came from. The front end Route Generator comes next, once the pins are signed off."
+    : "Every address needs a pin on the map. Rows marked <b>Check</b> or <b>Failed</b> need a look: click one, then accept the pin or fix it.";
 }
 function resetData() { STOPS = []; LEFT_OUT = []; RESULT = null; HIST = null; REVIEW = null; selRun = new Set(); layer.clearLayers();
   $("#loadSum").innerHTML = '<span class="mut">No files loaded yet.</span>'; $("#revBody").innerHTML = '<div class="card"><span class="mut">Upload the Propane Service Report (.xlsx) on the Upload step to see suggestions.</span></div>'; }
@@ -1714,17 +1724,21 @@ drop.ondrop = e => { e.preventDefault(); drop.classList.remove("hover"); loadFil
 $("#files").onchange = e => loadFiles(e.target.files);
 async function loadFiles(list) {
   LEFT_OUT = [];
-  const byRoute = {}, reports = [];
+  const byRoute = {}, reports = [], skipped = [];
   for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
   for (const f of list) {
     if (/\.(xlsx|csv)$/i.test(f.name)) { try { HIST = await readHistory(f); } catch (e) { alertLoad("Couldn't read " + f.name + ": " + e.message); } continue; }
-    reports.push(f);
     const txt = await f.text(); const st = RouteCore.parseReport(txt, f.name);
+    // the report layout says which division a file belongs to (toilets 15 columns, propane 12, front end 17): keep each division's uploads apart
+    const dv = (st[0] && st[0].division) || "toilet";
+    if (st.length && DIV && dv !== DIV) { skipped.push(`${f.name} (${DIVS[dv]})`); continue; }
+    reports.push(f);
     for (const r of new Set(st.map(s => s.route))) byRoute[r] = st.filter(s => s.route === r);
   }
   STOPS = Object.values(byRoute).flat();
-  if (!reports.length && !STOPS.length) { showHistOnly(); return; }
-  REVIEW = null; showStops();
+  const warn = () => { if (skipped.length) alertLoad(`Not loaded, these belong to another division: ${skipped.join(", ")}. Open that division from the home screen to upload them there.`); };
+  if (!reports.length && !STOPS.length) { showHistOnly(); warn(); return; }
+  REVIEW = null; showStops(); warn();
   if (!reports.length) return; LAST_FILES = reports.map(f => ({ name: f.name }));
   if (window.Cloud) Cloud.saveImport(list).catch(e => $("#loadSum").insertAdjacentHTML("beforeend", `<p style="color:#b91c1c">Could not save this import: ${esc(e.message)}</p>`));
 }
@@ -1739,7 +1753,7 @@ function showStops() {
   const byRoute = {}; for (const s of STOPS) (byRoute[s.route] = byRoute[s.route] || []).push(s);
   STOPS.forEach((s, i) => { s.id = i; s.clean = RouteCore.cleanAddress(s.address); });
   const rs = Object.entries(byRoute).sort();
-  $("#loadSum").innerHTML = `<b>${STOPS.length} calls</b> on <b>${rs.length} routes</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" data-s="${STEP_ORDER[1]}">Next: ${STEP_LABEL[STEP_ORDER[1]]} ›</button></p>`;
+  $("#loadSum").innerHTML = `<b>${STOPS.length} ${DIV === "frontend" ? "lifts" : "calls"}</b> on <b>${rs.length} ${DIV === "frontend" ? "runs" : "routes"}</b>, ${new Set(STOPS.map(s => s.address)).size} distinct addresses.<br><span class="mut">` + rs.map(([r, x]) => `${esc(r)} (${x.length})`).join(" · ") + `</span><p><button class="act" data-s="${STEP_ORDER[1]}">Next: ${STEP_LABEL[STEP_ORDER[1]]} ›</button></p>`;
   $("#loadSum").insertAdjacentHTML("beforeend", `<p><button class="sec" id="freqBtn">Map: frequency</button></p><div id="freqPanel"></div>`);
   $("#freqBtn").onclick = () => drawFreqPanel("#freqPanel", false);
   if (LEFT_OUT.length) $("#loadSum").insertAdjacentHTML("afterbegin", `<p class="mut" style="margin-top:0">Left out ${LEFT_OUT.length} Super Save shop/yard call${LEFT_OUT.length > 1 ? "s" : ""} (6025 90 Ave SE, 6429 86 Ave SE): ${LEFT_OUT.map(s => esc(s.route) + " seq " + s.seq).join(", ")}. Keep these as they are in your system.</p>`);
@@ -1910,7 +1924,8 @@ function renderAddr() {
   rows.forEach(r => { const g = GEO[r.raw]; const c = g ? g.conf : "Failed"; if (c === "Check" || c === "Failed") cnt.review++; cnt[c] = (cnt[c] || 0) + 1; });
   $("#addrFilters").innerHTML = [["review", "Needs review"], ["all", "All"], ["Good", "Good"], ["Approx", "Approx"], ["Manual", "Set by hand"]].map(([k, l]) => `<button data-f="${k}" class="${addrFilter === k ? "on" : ""}">${l} (${cnt[k] || 0})</button>`).join("");
   $("#addrFilters").querySelectorAll("button").forEach(b => b.onclick = () => { addrFilter = b.dataset.f; renderAddr(); drawAddr(); });
-  const vis = rows.filter(r => { const c = (GEO[r.raw] || {}).conf || "Failed"; return addrFilter === "all" || (addrFilter === "review" ? (c === "Check" || c === "Failed") : c === addrFilter); });
+  const RANK = { Failed: 0, Check: 1, Approx: 2, Good: 3, Manual: 4 }, rank = r => RANK[(GEO[r.raw] || {}).conf || "Failed"] || 0; // weakest pins first
+  const vis = rows.filter(r => { const c = (GEO[r.raw] || {}).conf || "Failed"; return addrFilter === "all" || (addrFilter === "review" ? (c === "Check" || c === "Failed") : c === addrFilter); }).sort((a, b) => rank(a) - rank(b));
   $("#addrTbl").innerHTML = `<tr><th>Address in system</th><th>Cleaned</th><th>Status</th><th>How it was placed</th><th>Calls</th></tr>` + vis.map(r => { const g = GEO[r.raw] || { conf: "Failed" };
     return `<tr data-a="${esc(r.raw)}" style="cursor:pointer;${selAddr === r.raw ? "background:var(--sel)" : ""}"><td>${r.names.size ? `<b>${esc([...r.names].slice(0, 2).join(" · "))}${r.names.size > 2 ? ` +${r.names.size - 2} more` : ""}</b><br>` : ""}${esc(r.raw)}<div class="tag">${r.ids.size ? esc([...r.ids].slice(0, 3).join(", ")) + (r.ids.size > 3 ? ` +${r.ids.size - 3}` : "") + "<br>" : ""}${esc([r.postal, [...r.routes].join(", ")].filter(Boolean).join(" · "))}</div></td><td>${esc(cleanText(r.clean))}${g.suggest ? `<div class="tag">City record: ${esc(g.suggest)}</div>` : ""}${g.postcode ? `<div class="tag">Postal: ${esc(g.postcode)}</div>` : ""}</td><td><span class="chip ${esc(g.conf)}" style="white-space:nowrap">${GEO[r.raw] ? esc(g.conf) : "Not found yet"}</span>${g.lat != null && (g.conf === "Check" || g.conf === "Approx") ? `<br><button class="sec acc" data-acc="${esc(r.raw)}" style="margin-top:4px;padding:2px 8px;font-size:12px">✓ Accept</button>` : ""}</td><td class="tag">${esc(g.how || "")}${r.clean.note ? "<br>" + esc(r.clean.note) : ""}</td><td class="n">${r.n}</td></tr>`; }).join("");
   $("#fixCard").style.display = selAddr ? "" : "none"; if (selAddr !== $("#fixWho").dataset.raw) clearPending(); if (selAddr && $("#fixWho").dataset.raw !== selAddr) { $("#fixWho").dataset.raw = selAddr; $("#fixWho").textContent = selAddr; { const rr = addrRows().find(x => x.raw === selAddr); if (rr && rr.names.size) $("#fixWho").insertAdjacentText("afterbegin", [...rr.names].slice(0, 2).join(" · ") + " · "); } $("#fixIn").value = ""; $("#fixMsg").textContent = ""; $("#fixNext").textContent = "Skip ›"; }
@@ -2060,7 +2075,8 @@ async function locate(c) {
 // build settings: trucks-per-day boxes, effort buttons, remembered in this browser for each division
 const BUILD_IDS = ["pMin", "pMax", "pSvc", "pShift", "pSatMin", "pBalance", "pCompact", "pSameDay", "pRuns", "pIter", "pRunsDay"];
 const BUILD_DEFAULTS = { toilet: { pMin: 40, pMax: 60, pSvc: 8, pShift: 10, pSatMin: 30, pRunsDay: "3,2,3,2,3,1" },
-  propane: { pMin: 25, pMax: 60, pSvc: 10, pShift: 10, pSatMin: "", pRunsDay: "1,1,1,0,1,0" } };
+  propane: { pMin: 25, pMax: 60, pSvc: 10, pShift: 10, pSatMin: "", pRunsDay: "1,1,1,0,1,0" },
+  frontend: { pMin: 60, pMax: 80, pSvc: 3, pShift: 11, pSatMin: "", pRunsDay: "5,5,5,5,5,1" } }; // front end: placeholders until the run generator is designed with Andrew (75 tips a day target)
 const buildKey = d => d === "toilet" ? "ssBuildV1" : "ssBuildV1:" + d;
 function saveBuild() { if (!DIV) return; const o = {}; BUILD_IDS.forEach(id => { o[id] = $("#" + id).value; }); localStorage.setItem(buildKey(DIV), JSON.stringify(o)); }
 function loadBuild(d) {
@@ -2340,7 +2356,7 @@ function setBranch(b, quiet) {
   const yt = document.getElementById("yardTxt"); if (yt) yt.textContent = BR().yardTxt || BR().name + " (yard address not set yet)";
   if (!changed || quiet) return;
   if (STOPS.length || HIST || RESULT) resetData(); map.setView(BR().center, 10);
-  if (window.Cloud && Cloud.listImports && (DIV === "toilet" || DIV === "propane")) Cloud.listImports().catch(() => {});
+  if (window.Cloud && Cloud.listImports && STEPS_BY_DIV[DIV]) Cloud.listImports().catch(() => {});
   document.dispatchEvent(new CustomEvent("branch-changed", { detail: b }));
 }
 function setBranchAllowed(list) {

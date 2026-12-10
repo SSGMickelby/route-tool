@@ -5,6 +5,9 @@
   const FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "postal",
     "owns", "serial", "toilet_type", "freq", "freq_days", "start", "next_service"];
   const P_FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "serial", "freq", "freq_days", "start", "next_service"];
+  // front end bins (dir111): bin type (Std / Crd), bin size in yards and a price code in place of a toilet type
+  const FE_FIELDS = ["route", "seq", "customer", "loc_no", "name", "description", "address", "postal",
+    "owns", "serial", "bin_type", "bin_size", "freq", "freq_days", "price_code", "start", "next_service"];
   const YARD = { label: "Yard - 6025 90 Ave SE", lat: 50.9705, lon: -113.9600 }; // refined by geocoder
 
   /* ---------------- parsing ---------------- */
@@ -17,8 +20,9 @@
         spans = []; const re = /-+/g; let m;
         while ((m = re.exec(ln))) spans.push([m.index, m.index + m[0].length]);
         addrCol = spans[6][0];
-        // toilets (trr111) have 15 data columns; propane (psr401) has 12: no postal, owns or toilet type
-        fields = spans.length - 7 === P_FIELDS.length ? P_FIELDS : FIELDS;
+        // toilets (trr111) have 15 data columns; propane (psr401) has 12: no postal, owns or toilet type; front end (dir111) has 17
+        const nCols = spans.length - 7;
+        fields = nCols === P_FIELDS.length ? P_FIELDS : nCols === FE_FIELDS.length ? FE_FIELDS : FIELDS;
         continue;
       }
       if (!spans) continue;
@@ -26,6 +30,7 @@
         const rec = {};
         fields.forEach((k, i) => { rec[k] = (ln.slice(spans[i][0], spans[i][1]) || "").trim(); });
         if (fields === P_FIELDS) { rec.postal = rec.postal || ""; rec.toilet_type = ""; rec.owns = ""; rec.division = "propane"; }
+        if (fields === FE_FIELDS) { rec.toilet_type = ""; rec.bin_size = parseFloat(rec.bin_size) || null; rec.division = "frontend"; }
         rec.days = [];
         const d0 = spans.length - 7;
         for (let d = 0; d < 7; d++) {
