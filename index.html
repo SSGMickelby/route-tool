@@ -143,7 +143,7 @@ body[data-step=review]:not(.home) main{grid-template-columns:1fr}body[data-step=
 // Auto-update: phones (Safari especially) can keep an old copy of this page for ~10 minutes.
 // Check for a newer build when the page is opened or brought back to the front, and reload onto it.
 (function () {
-  const BUILD = "20261210024440";
+  const BUILD = "20261210025311";
   async function check() {
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
@@ -1711,7 +1711,7 @@ function divTexts(d) {
     : fe ? "Drag in the Route Detail Report for every front end run, all days at once (1CA1.txt … 7SS1.txt: CA = waste trucks, SS = cardboard and recycling). You can also pick up an earlier upload below."
     : "Drag in the Route Detail Report for each route (the .txt files from your dispatch system). You can also pick up an earlier upload below.";
   $("#dropHint").textContent = pr ? "one .txt per route, e.g. 1CB1.txt" : fe ? "one .txt per run, e.g. 1CA1.txt (34 files for Calgary)" : "one .txt per route, e.g. 1CNE.txt";
-  $("#addrLead").innerHTML = fe ? "Every bin location starts with a pin and a status from the first pass (City of Calgary parcels, the federal geocoder and a rural road grid). Start with <b>Needs review</b>: the weakest pins are listed first. Click a row to see its pin, then <b>Accept</b> it, click the map where it really is, re-type the address, or press <b>Re-check with Google</b> to run the uncertain ones through Google Maps, weakest first (the key allows 1,000 lookups a day; press it again later and it carries on where it stopped). <b>How it was placed</b> tells you where each pin came from. The front end Route Generator comes next, once the pins are signed off."
+  $("#addrLead").innerHTML = fe ? "Every bin location starts with a pin and a status from the first pass (City of Calgary parcels, the federal geocoder and a rural road grid). Start with <b>Needs review</b>: the weakest pins are listed first. Click a row to see its pin, then <b>Accept</b> it, click the map where it really is, re-type the address, or press <b>Re-check with Google</b> to run the uncertain ones through Google Maps, weakest first (Google allows a set number of lookups a day; press it again later and it carries on where it stopped). <b>How it was placed</b> tells you where each pin came from. The front end Route Generator comes next, once the pins are signed off."
     : "Every address needs a pin on the map. Rows marked <b>Check</b> or <b>Failed</b> need a look: click one, then accept the pin or fix it.";
 }
 function resetData() { STOPS = []; LEFT_OUT = []; RESULT = null; HIST = null; REVIEW = null; selRun = new Set(); layer.clearLayers();
@@ -1985,7 +1985,7 @@ async function googleLocate(c) {
   const conf = x.partial_match ? "Check" : lt === "ROOFTOP" ? "Good" : lt === "RANGE_INTERPOLATED" ? "Approx" : (c.kind === "x" && x.types.includes("intersection")) ? "Good" : "Check";
   return { lat, lon, conf, postcode: pc, how: "Google: " + x.formatted_address + " (" + lt.toLowerCase().replace(/_/g, " ") + (x.partial_match ? ", partial match" : "") + ")", suggest: x.formatted_address, source: "google" };
 }
-// Google's OVER_QUERY_LIMIT covers both a short burst and the key's daily cap (1,000 lookups): back off and retry a few times, then treat it as the daily cap
+// Google's OVER_QUERY_LIMIT covers both a short burst and the key's daily cap (3,000 lookups since Dec 10): back off and retry a few times, then treat it as the daily cap
 const gQuotaHit = e => /OVER_QUERY_LIMIT/.test((e && (e.code || e.message)) || "");
 const G_QUOTA_LINK = "https://console.cloud.google.com/apis/api/geocoding-backend.googleapis.com/quotas?project=uper-save-routes";
 async function gLocate(c) {
@@ -1996,7 +1996,7 @@ async function gLocate(c) {
       $("#geoMsg").textContent = `Google is throttling: waiting ${waits[a] / 1000} seconds before trying again…`; await new Promise(z => setTimeout(z, waits[a])); }
   }
 }
-const gQuotaMsg = (done, total) => `Google stopped after ${done} of ${total}: this key's daily limit (1,000 lookups) is used up. Everything checked so far is saved. Press Re-check with Google again after the limit resets (midnight Pacific, 1 AM Calgary) and it carries on where it stopped, or raise the limit in <a href="${G_QUOTA_LINK}" target="_blank" rel="noopener">Google Cloud › Geocoding quotas</a> and press it again now.`;
+const gQuotaMsg = (done, total) => `Google stopped after ${done} of ${total}: this key's daily limit in Google Cloud is used up. Everything checked so far is saved. Press Re-check with Google again after the limit resets (midnight Pacific, 1 AM Calgary) and it carries on where it stopped, or raise the limit in <a href="${G_QUOTA_LINK}" target="_blank" rel="noopener">Google Cloud › Geocoding quotas</a> and press it again now.`;
 let gStop = false;
 const rank = { Good: 3, Manual: 4, Approx: 2, Check: 1, Failed: 0 };
 function reviewList() { return addrRows().filter(r => { const c = (GEO[r.raw] || {}).conf || "Failed"; return c === "Check" || c === "Failed"; }); }
